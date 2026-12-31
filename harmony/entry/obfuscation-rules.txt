@@ -1,0 +1,3 @@
+# Release builds keep obfuscation off so the native module names stay stable.
+-keep-property-name
+libentry.so

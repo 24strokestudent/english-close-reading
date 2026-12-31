@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- 新增 HarmonyOS NEXT 原生应用。界面用 ArkTS / ArkUI 重做精读、生词本和设置，功能和 Android 1.0.2 对齐。
+- Rust 核心增加与平台无关的 JSON 桥，以及给鸿蒙 NAPI 使用的 C ABI。Android 继续走原来的 JNI 符号。
+- 鸿蒙版把 API 密钥写入 Asset Store，生词本写在应用自己的目录。公网明文 HTTP 限制、生词本损坏保护和原子写入仍由 Rust 核心执行。
+
 ## [1.0.2] - 2026-12-31
 
 ### Fixed

@@ -1,0 +1,9 @@
+export const init: (dataDir: string) => Promise<string>;
+export const sampleArticle: () => Promise<string>;
+export const closeRead: (text: string, settingsJson: string) => Promise<string>;
+export const lookup: (word: string, settingsJson: string) => Promise<string>;
+export const readiness: (settingsJson: string) => Promise<string>;
+export const loadVocab: () => Promise<string>;
+export const addVocab: (entryJson: string) => Promise<string>;
+export const removeVocab: (lemma: string) => Promise<string>;
+export const clearVocab: () => Promise<string>;

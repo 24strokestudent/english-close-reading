@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "英文精读入口模块"
+    },
+    {
+      "name": "ability_desc",
+      "value": "英文精读"
+    },
+    {
+      "name": "app_name",
+      "value": "英文精读"
+    },
+    {
+      "name": "internet_reason",
+      "value": "用于向你填写的模型接口和在线词典发送请求。"
+    }
+  ]
+}

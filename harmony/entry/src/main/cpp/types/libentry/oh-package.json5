@@ -1,0 +1,6 @@
+{
+  "name": "libentry.so",
+  "types": "./index.d.ts",
+  "version": "1.0.2",
+  "description": "英文精读 Rust 核心的 NAPI 声明"
+}

@@ -14,6 +14,22 @@
 .idea/
 .DS_Store
 
+# HarmonyOS
+/harmony/.hvigor/
+/harmony/oh_modules/
+/harmony/entry/oh_modules/
+/harmony/entry/build/
+/harmony/entry/.cxx/
+/harmony/build/
+/harmony/local.properties
+/harmony/entry/src/main/libs/
+*.hap
+*.hsp
+*.har
+*.p12
+*.cer
+*.p7b
+
 # Secrets
 .env
 *.keystore

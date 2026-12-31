@@ -2,6 +2,7 @@
 //! Article text, model output, and dictionary strings are untrusted display text.
 
 pub mod ai;
+pub mod bridge;
 pub mod dictionary;
 pub mod lemmatizer;
 pub mod session;
@@ -12,6 +13,9 @@ pub mod vocab;
 
 #[cfg(feature = "android")]
 mod android_jni;
+
+#[cfg(feature = "ohos")]
+mod ohos_ffi;
 
 pub use dictionary::Dictionary;
 pub use session::{close_read, CloseReadResult};

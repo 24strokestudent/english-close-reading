@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if command -v hvigorw >/dev/null 2>&1; then
+  exec hvigorw "$@"
+fi
+if [ -n "${COMMANDLINE_TOOL_DIR:-}" ] && [ -x "${COMMANDLINE_TOOL_DIR}/bin/hvigorw" ]; then
+  exec "${COMMANDLINE_TOOL_DIR}/bin/hvigorw" "$@"
+fi
+echo "hvigorw is missing. Install HarmonyOS or OpenHarmony command line tools and put hvigorw on PATH." >&2
+exit 1

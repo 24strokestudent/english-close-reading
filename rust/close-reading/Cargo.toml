@@ -9,11 +9,12 @@ rust-version = "1.88"
 
 [lib]
 name = "close_reading"
-crate-type = ["rlib", "cdylib"]
+crate-type = ["rlib", "cdylib", "staticlib"]
 
 [features]
 default = []
 android = ["dep:jni"]
+ohos = []
 
 [dependencies]
 fancy-regex = "0.13.0"
