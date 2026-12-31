@@ -9,8 +9,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- 新增 HarmonyOS NEXT 原生应用。界面用 ArkTS / ArkUI 重做精读、生词本和设置，功能和 Android 1.0.2 对齐。
-- Rust 核心增加与平台无关的 JSON 桥，以及给鸿蒙 NAPI 使用的 C ABI。Android 继续走原来的 JNI 符号。
+- 新增 HarmonyOS NEXT 原生应用。界面用 ArkTS / ArkUI 重做精读、生词本和设置，功能和 1.0.2 的 Compose 客户端对齐。
+- Rust 核心增加与平台无关的 JSON 桥，以及给鸿蒙 NAPI 使用的 C ABI。Compose 客户端继续走原来的 JNI 符号。
 - 鸿蒙版把 API 密钥写入 Asset Store，生词本写在应用自己的目录。公网明文 HTTP 限制、生词本损坏保护和原子写入仍由 Rust 核心执行。
 
 ## [1.0.2] - 2026-12-31
@@ -44,7 +44,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- 将本地英文精读小站重写为 Android 应用，核心逻辑使用 Rust。
+- 将本地英文精读小站重写为移动端应用，核心逻辑使用 Rust。
 - 支持粘贴文章、载入示例、按句查看译文和结构说明。
 - 点词查询本地词库，生词本保存在设备上。
 - 支持 OpenAI 兼容接口，以及本机或局域网里的 Ollama。
@@ -55,7 +55,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - 开始精读时收起软键盘并清除输入框焦点。
 - 避免底部导航栏挡住设置页和列表底部内容。
 - 修正 `like` / `liked` 中不贴切的「可能」义项。
-- API 密钥改为 Android Keystore 加密保存，并迁移旧的明文配置。
+- API 密钥改为系统 Keystore 加密保存，并迁移旧的明文配置。
 - 生词本损坏时先备份，写入改为原子替换。
 - 公网明文 HTTP 会被拒绝，避免把密钥发到明文连接。
 
