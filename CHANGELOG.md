@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-31
+
+### Fixed
+
+- 修复软键盘弹出时底部留白被重复计算的问题。内容区先消费 Scaffold 已计入的导航栏高度，再避让键盘，避免「英语文章」卡片底边和「开始精读 / 载入示例 / 清空」按钮被裁切，也不再在键盘上方留下大块空白。
+
 ## [1.0.0] - 2026-12-31
 
 ### Changed
