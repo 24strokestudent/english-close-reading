@@ -5,9 +5,22 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
-## [0.1.0-beta.1] - 2026-12-31
+## [1.0.0] - 2026-12-31
 
-这是首个公开测试版（beta），不是正式版。真实模型生成的译文和结构说明尚未验证。
+### Changed
+
+- 按暖纸色书院风格重做 Jetpack Compose 界面，统一 TopAppBar、状态胶囊和底部导航。
+- 精读成功后折叠输入栏，进入阅读态；可再编辑文章或返回阅读。
+- 「译文」「结构说明」改为独立开关，原文保持显示。
+- 英文正文改为常规字重、不加下划线；已收生词用琥珀底线标记，当前点开的词用松绿高亮。
+- 点词卡片、生词本和设置页按正式版排版重做。生词本清空改到顶栏，确认后逐条移出。
+
+### Added
+
+- 阅读态显示「共 N 句 · M 段」和文章摘要。
+- 生词本图标在有词时显示数量徽章。
+
+## [0.1.0-beta.1] - 2026-12-31
 
 ### Added
 

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.CloseReading" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#E7E0D4</item>
-        <item name="android:navigationBarColor">#E7E0D4</item>
+        <item name="android:statusBarColor">#FBF8F3</item>
+        <item name="android:navigationBarColor">#F3EFE7</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowBackground">#E7E0D4</item>
+        <item name="android:windowBackground">#FBF8F3</item>
     </style>
 </resources>

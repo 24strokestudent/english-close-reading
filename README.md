@@ -1,19 +1,21 @@
 # 英文精读 · Android
 
-> 当前公开版本是 **v0.1.0-beta.1** 测试版。真实模型生成的译文和结构说明还没有用真实接口验证。
-
 作者：郑皓天（Zheng Haotian）
+
+当前正式版：`v1.0.0`
 
 这是本地英文精读工具的 Android 版。把英语文章贴进去，按句看到中文译文和一句结构说明。点句子里的单词，可以查看音标、词性和中文义项，并收进生词本。
 
-核心逻辑用 Rust 重写，界面是原生 Android。它不依赖原来的 Python 服务，也不是 WebView 套壳。
+核心逻辑用 Rust 重写，界面是原生 Android。它不依赖原来的 Python 服务，也不是 WebView 套壳。界面采用暖纸色书院风格，适合长时间逐句阅读。
 
 没有配置模型时，分句和查词仍然可用，页面会说明译文需要先填写接口。
 
 ## 核心功能
 
 - 粘贴文章，或载入示例
-- 按句显示原文、译文和结构说明
+- 精读成功后折叠输入栏，进入阅读态；需要时可再编辑文章
+- 按句显示原文；译文和结构说明可以各自开关
+- 已收入生词本的词带琥珀底线，当前点开的词用松绿高亮
 - 点词查询本地词库，大约一万二千条
 - 生词本可加入、移出，数据留在设备上
 - 在设置里填写接口地址、API 密钥和模型名
@@ -87,7 +89,7 @@ android/app/build/outputs/apk/debug/app-debug.apk
 android/app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
-正式签名通过环境变量提供，不要把 keystore 或密码写进仓库：
+本地正式签名通过环境变量提供，不要把 keystore 或密码写进仓库：
 
 ```bash
 export KEYSTORE_PATH=/path/to/release.keystore
@@ -97,9 +99,9 @@ export KEY_PASSWORD=...
 ./scripts/build-apk.sh release
 ```
 
-签名成功后路径是 `android/app/build/outputs/apk/release/app-release.apk`。正式包 `debuggable` 为 false。
+签名成功后路径是 `android/app/build/outputs/apk/release/app-release.apk`。正式包 `debuggable` 为 false，版本为 `1.0.0`（`versionCode` 2）。
 
-GitHub Actions 发布时，把 keystore 用 Base64 存进仓库 Secret `KEYSTORE_BASE64`，并同时配置 `KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。不要把 keystore 或密码提交进仓库。标签名包含 `beta` 时，发布会标记为预发布。
+GitHub Actions 发布时读取这些 Secrets：`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。工作流会把 `KEYSTORE_BASE64` 解码成临时 keystore 再签名。标签名含 `beta` 时，Release 会标成预发布。
 
 ## 配置模型
 
