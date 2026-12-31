@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] - 2026-12-31
+
+### Fixed
+
+- 修复设置页、精读页和生词本页的内容画进底部导航栏的问题。内容区按实测到底的导航栏高度留出位置并裁剪，滚到底时「本地演练」、在线词典开关和「保存设置」会完整停在底部导航栏上方。键盘弹出时仍先消费已占用的底部高度，避免再次出现双重留白。
+
 ## [1.0.1] - 2026-12-31
 
 ### Fixed

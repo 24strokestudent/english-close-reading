@@ -2,7 +2,7 @@
 
 作者：郑皓天（Zheng Haotian）
 
-当前正式版：`v1.0.1`
+当前正式版：`v1.0.2`
 
 这是本地英文精读工具的 Android 版。把英语文章贴进去，按句看到中文译文和一句结构说明。点句子里的单词，可以查看音标、词性和中文义项，并收进生词本。
 
@@ -99,7 +99,7 @@ export KEY_PASSWORD=...
 ./scripts/build-apk.sh release
 ```
 
-签名成功后路径是 `android/app/build/outputs/apk/release/app-release.apk`。正式包 `debuggable` 为 false，版本为 `1.0.1`（`versionCode` 3）。
+签名成功后路径是 `android/app/build/outputs/apk/release/app-release.apk`。正式包 `debuggable` 为 false，版本为 `1.0.2`（`versionCode` 4）。
 
 GitHub Actions 发布时读取这些 Secrets：`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。工作流会把 `KEYSTORE_BASE64` 解码成临时 keystore 再签名。标签名含 `beta` 时，Release 会标成预发布。
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,8 +19,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -77,6 +80,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.geometry.CornerRadius
@@ -85,7 +89,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -104,6 +111,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 private enum class Tab { Read, Vocab, Settings }
+
+private val NavigationBarMinHeight = 80.dp
 
 private data class ActiveWord(val sentenceId: Int, val tokenIndex: Int)
 
@@ -180,6 +189,10 @@ fun CloseReadingApp(store: SettingsStore) {
     LaunchedEffect(settings) { refreshStatus() }
 
     val readingMode = result?.ok == true && !editing
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    var bottomBarHeightPx by remember { mutableIntStateOf(0) }
+    val navigationBarsBottom = WindowInsets.navigationBars.getBottom(density)
 
     Scaffold(
         containerColor = Background,
@@ -219,7 +232,10 @@ fun CloseReadingApp(store: SettingsStore) {
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = SurfaceContainer) {
+            NavigationBar(
+                modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height },
+                containerColor = SurfaceContainer,
+            ) {
                 NavigationBarItem(
                     selected = tab == Tab.Read,
                     onClick = { tab = Tab.Read },
@@ -267,12 +283,31 @@ fun CloseReadingApp(store: SettingsStore) {
             }
         },
     ) { padding ->
+        // Scaffold measures the body across the full window and draws the bottom
+        // bar on top of it. The three pages share this slot, so each scroll
+        // viewport has to stop at the bar's top edge. Use the larger of Scaffold's
+        // padding, the measured NavigationBar height, and the 80.dp bar plus the
+        // system navigation inset. Consume that reserved height before imePadding
+        // so opening the keyboard does not add the bar a second time.
+        val measuredBottomBar = with(density) { bottomBarHeightPx.toDp() }
+        val minimumBottomBar = NavigationBarMinHeight + with(density) { navigationBarsBottom.toDp() }
+        val contentPadding = PaddingValues(
+            start = padding.calculateLeftPadding(layoutDirection),
+            top = padding.calculateTopPadding(),
+            end = padding.calculateRightPadding(layoutDirection),
+            bottom = maxOf(
+                padding.calculateBottomPadding(),
+                measuredBottomBar,
+                minimumBottomBar,
+            ),
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .consumeWindowInsets(padding)
+                .padding(contentPadding)
+                .consumeWindowInsets(contentPadding)
                 .imePadding()
+                .clipToBounds()
                 .pointerInput(Unit) {
                     detectTapGestures(onTap = { dismissKeyboard() })
                 },
@@ -297,7 +332,12 @@ fun CloseReadingApp(store: SettingsStore) {
                     )
                 }
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clipToBounds(),
+            ) {
                 when (tab) {
                     Tab.Read -> ReadPane(
                         article = article,
@@ -486,6 +526,7 @@ private fun ReadPane(
     Column(
         Modifier
             .fillMaxSize()
+            .clipToBounds()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = ScreenHorizontal),
     ) {
@@ -917,6 +958,7 @@ private fun VocabPane(
     Column(
         Modifier
             .fillMaxSize()
+            .clipToBounds()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = ScreenHorizontal),
     ) {
@@ -1022,6 +1064,7 @@ private fun SettingsPane(settings: AppSettings, onSave: (AppSettings) -> Boolean
     Column(
         Modifier
             .fillMaxSize()
+            .clipToBounds()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = ScreenHorizontal),
     ) {
