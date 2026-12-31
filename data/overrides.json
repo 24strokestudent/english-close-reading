@@ -1,0 +1,226 @@
+{
+  "a": {
+    "ipa": "/ə/",
+    "pos": "art.",
+    "senses": ["一个", "某一"],
+    "example": "She paused after a single sentence.",
+    "example_zh": "她在一个句子之后停了下来。"
+  },
+  "an": {
+    "ipa": "/ən/",
+    "pos": "art.",
+    "senses": ["一个（元音前）"],
+    "example": "An ordinary sentence can hold a lot.",
+    "example_zh": "一个普通的句子也能承载很多东西。"
+  },
+  "the": {
+    "ipa": "/ðə/",
+    "pos": "art.",
+    "senses": ["这", "那"],
+    "example": "The aim is to read slowly.",
+    "example_zh": "目的是慢慢读。"
+  },
+  "be": {
+    "ipa": "/biː/",
+    "pos": "v.",
+    "senses": ["是", "存在"],
+    "example": "Close reading is a kind of attention.",
+    "example_zh": "精读是一种注意力。"
+  },
+  "have": {
+    "ipa": "/hæv/",
+    "pos": "v.",
+    "senses": ["有", "已经", "必须"],
+    "example": "The sentence has two clauses.",
+    "example_zh": "这个句子有两个从句。"
+  },
+  "would": {
+    "ipa": "/wʊd/",
+    "pos": "aux.",
+    "senses": ["会", "愿意", "将要"],
+    "example": "She would stop after one sentence.",
+    "example_zh": "她会在一个句子之后停下来。"
+  },
+  "could": {
+    "ipa": "/kʊd/",
+    "pos": "aux.",
+    "senses": ["能够", "可以"],
+    "example": "A number could not hold the boats.",
+    "example_zh": "一个数字留不住那些船。"
+  },
+  "should": {
+    "ipa": "/ʃʊd/",
+    "pos": "aux.",
+    "senses": ["应该"],
+    "example": "You should read the sentence aloud.",
+    "example_zh": "你应该把这个句子读出声。"
+  },
+  "mean": {
+    "ipa": "/miːn/",
+    "pos": "v.",
+    "senses": ["意思是", "意味着", "打算"],
+    "example": "The word can mean both quiet and continuing.",
+    "example_zh": "这个词既可以指安静，也可以指仍在继续。"
+  },
+  "feeling": {
+    "ipa": "/ˈfiːlɪŋ/",
+    "pos": "n.",
+    "senses": ["感觉", "感情", "知觉"],
+    "example": "Where is the feeling hiding?",
+    "example_zh": "那种感觉藏在哪里？"
+  },
+  "aim": {
+    "ipa": "/eɪm/",
+    "pos": "n. / v.",
+    "senses": ["目标", "目的", "瞄准"],
+    "example": "The aim is not to collect rare meanings.",
+    "example_zh": "目的不是去收集冷僻的义项。"
+  },
+  "harbor": {
+    "ipa": "/ˈhɑːbə/",
+    "pos": "n. / v.",
+    "senses": ["港口", "港湾", "庇护"],
+    "example": "It described a harbor at dusk.",
+    "example_zh": "它描写了黄昏时的一座港口。"
+  },
+  "harbour": {
+    "ipa": "/ˈhɑːbə/",
+    "pos": "n. / v.",
+    "senses": ["港口", "港湾", "庇护"],
+    "example": "The boats stayed in the harbour.",
+    "example_zh": "船停在港口里。"
+  },
+  "neighbor": {
+    "ipa": "/ˈneɪbə/",
+    "pos": "n.",
+    "senses": ["邻居", "邻近的人", "邻接"],
+    "example": "The two thoughts are neighbors.",
+    "example_zh": "这两个想法像邻居一样挨着。"
+  },
+  "neighbour": {
+    "ipa": "/ˈneɪbə/",
+    "pos": "n.",
+    "senses": ["邻居", "邻近的人", "邻接"],
+    "example": "A semicolon makes two ideas neighbours.",
+    "example_zh": "分号让两个意思成为近邻。"
+  },
+  "light": {
+    "ipa": "/laɪt/",
+    "pos": "n. / v. / adj.",
+    "senses": ["光", "灯", "点燃", "轻的"],
+    "example": "The lamps were not yet lit.",
+    "example_zh": "灯还没有点上。"
+  },
+  "semicolon": {
+    "ipa": "/ˌsemikəʊlən/",
+    "pos": "n.",
+    "senses": ["分号"],
+    "example": "A semicolon joins two related thoughts.",
+    "example_zh": "分号把两个相关的想法连起来。"
+  },
+  "mr": {
+    "ipa": "/ˈmɪstə/",
+    "pos": "abbr.",
+    "senses": ["先生"],
+    "example": "Mr. Chen answered first.",
+    "example_zh": "陈先生第一个回答。"
+  },
+  "mrs": {
+    "ipa": "/ˈmɪsɪz/",
+    "pos": "abbr.",
+    "senses": ["夫人", "太太"],
+    "example": "Mrs. Ward opened the seminar.",
+    "example_zh": "沃德夫人开始了研讨课。"
+  },
+  "ms": {
+    "ipa": "/mɪz/",
+    "pos": "abbr.",
+    "senses": ["女士"],
+    "example": "Ms. Lin teaches close reading.",
+    "example_zh": "林女士教精读。"
+  },
+  "dr": {
+    "ipa": "/ˈdɒktə/",
+    "pos": "abbr.",
+    "senses": ["博士", "医生"],
+    "example": "Dr. Ward smiled.",
+    "example_zh": "沃德博士笑了。"
+  },
+  "prof": {
+    "ipa": "/prəˈfesə/",
+    "pos": "abbr.",
+    "senses": ["教授"],
+    "example": "Prof. Lin asked them to read aloud.",
+    "example_zh": "林教授让他们朗读。"
+  },
+  "e.g": {
+    "ipa": "/ˌiː ˈdʒiː/",
+    "pos": "abbr.",
+    "senses": ["例如"],
+    "example": "Most students, e.g. those who rush, miss the pause.",
+    "example_zh": "大多数学生，例如那些赶速度的，会错过这个停顿。"
+  },
+  "i.e": {
+    "ipa": "/ˌaɪ ˈiː/",
+    "pos": "abbr.",
+    "senses": ["也就是", "即"],
+    "example": "Close reading, i.e. slow reading, takes patience.",
+    "example_zh": "精读，也就是慢读，需要耐心。"
+  },
+  "u.s": {
+    "ipa": "/ˌjuː ˈes/",
+    "pos": "abbr.",
+    "senses": ["美国"],
+    "example": "She taught a seminar in the U.S.",
+    "example_zh": "她在美国教一门研讨课。"
+  },
+  "u.k": {
+    "ipa": "/ˌjuː ˈkeɪ/",
+    "pos": "abbr.",
+    "senses": ["英国"],
+    "example": "He studied in the U.K.",
+    "example_zh": "他在英国读书。"
+  },
+  "ph.d": {
+    "ipa": "/ˌpiː eɪtʃ ˈdiː/",
+    "pos": "abbr.",
+    "senses": ["博士学位"],
+    "example": "She earned a Ph.D. in 2019.",
+    "example_zh": "她在 2019 年取得了博士学位。"
+  },
+  "a.m": {
+    "ipa": "/ˌeɪ ˈem/",
+    "pos": "abbr.",
+    "senses": ["上午"],
+    "example": "Class starts at 9 a.m.",
+    "example_zh": "课在上午 9 点开始。"
+  },
+  "p.m": {
+    "ipa": "/ˌpiː ˈem/",
+    "pos": "abbr.",
+    "senses": ["下午"],
+    "example": "The seminar ends at 4 p.m.",
+    "example_zh": "研讨课在下午 4 点结束。"
+  },
+  "don't": {
+    "ipa": "/dəʊnt/",
+    "pos": "aux.",
+    "senses": ["不要", "别"],
+    "example": "Don't translate too quickly.",
+    "example_zh": "不要译得太快。"
+  },
+  "etc": {
+    "ipa": "/et ˈsetərə/",
+    "pos": "abbr.",
+    "senses": ["等等"],
+    "example": "Read the notes, the examples, etc.",
+    "example_zh": "读笔记、例子，等等。"
+  },
+  "like": {
+    "ipa": "/laɪk/",
+    "pos": "prep. / v.",
+    "senses": ["喜欢", "像", "如同", "喜爱"],
+    "example": "Most students like to read slowly.",
+    "example_zh": "大多数学生喜欢慢慢读。"
+  }
+}

@@ -1,0 +1,84 @@
+use close_reading::vocab::{
+    add_word, clear_vocab, corrupt_backup_path, load_vocab, load_vocab_state, save_vocab, vocab_path,
+    VocabEntry,
+};
+use std::fs;
+
+fn sample(lemma: &str) -> VocabEntry {
+    VocabEntry {
+        lemma: lemma.into(),
+        surface: lemma.into(),
+        ipa: String::new(),
+        pos: String::new(),
+        senses: vec!["示例".into()],
+        example: String::new(),
+        example_zh: String::new(),
+    }
+}
+
+#[test]
+fn missing_file_is_an_empty_notebook() {
+    let dir = tempfile::tempdir().unwrap();
+    let state = load_vocab_state(dir.path());
+    assert!(state.entries.is_empty());
+    assert!(!state.corrupt);
+    assert!(state.warning.is_empty());
+}
+
+#[test]
+fn corrupt_file_is_backed_up_and_not_silently_replaced() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(vocab_path(dir.path()), "{not-json").unwrap();
+    let state = load_vocab_state(dir.path());
+    assert!(state.corrupt);
+    assert!(state.entries.is_empty());
+    assert!(state.warning.contains("损坏"));
+    assert_eq!(fs::read_to_string(vocab_path(dir.path())).unwrap(), "{not-json");
+    assert_eq!(
+        fs::read_to_string(corrupt_backup_path(dir.path())).unwrap(),
+        "{not-json"
+    );
+    let err = add_word(dir.path(), sample("still")).unwrap_err();
+    assert!(err.contains("损坏"));
+    assert_eq!(fs::read_to_string(vocab_path(dir.path())).unwrap(), "{not-json");
+}
+
+#[test]
+fn explicit_clear_keeps_corrupt_backup_then_writes_empty_notebook() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(vocab_path(dir.path()), "[]broken").unwrap();
+    clear_vocab(dir.path()).unwrap();
+    assert_eq!(
+        fs::read_to_string(corrupt_backup_path(dir.path())).unwrap(),
+        "[]broken"
+    );
+    assert!(load_vocab(dir.path()).is_empty());
+    let parsed: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(vocab_path(dir.path())).unwrap()).unwrap();
+    assert!(parsed.as_array().unwrap().is_empty());
+}
+
+#[test]
+fn invalid_utf8_is_backed_up_as_bytes() {
+    let dir = tempfile::tempdir().unwrap();
+    let broken = [0xff, 0xfe, b'{', b']'];
+    fs::write(vocab_path(dir.path()), broken).unwrap();
+    let state = load_vocab_state(dir.path());
+    assert!(state.corrupt);
+    assert_eq!(fs::read(vocab_path(dir.path())).unwrap(), broken);
+    assert_eq!(fs::read(corrupt_backup_path(dir.path())).unwrap(), broken);
+    let err = add_word(dir.path(), sample("still")).unwrap_err();
+    assert!(err.contains("损坏"));
+    assert_eq!(fs::read(vocab_path(dir.path())).unwrap(), broken);
+}
+
+#[test]
+fn save_is_atomic_and_leaves_no_temp_file() {
+    let dir = tempfile::tempdir().unwrap();
+    save_vocab(dir.path(), &[sample("still")]).unwrap();
+    assert!(vocab_path(dir.path()).exists());
+    assert!(!dir.path().join("vocab.json.tmp").exists());
+    let loaded = load_vocab(dir.path());
+    assert_eq!(loaded.len(), 1);
+    assert_eq!(loaded[0].lemma, "still");
+}

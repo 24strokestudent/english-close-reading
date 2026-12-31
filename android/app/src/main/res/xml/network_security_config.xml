@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Public endpoints must use HTTPS. Cleartext is allowed only so a user can reach
+  a local or LAN Ollama process. Android network security config cannot express
+  private IPv4 ranges, so the Rust core and settings screen reject public HTTP
+  before any request is sent.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

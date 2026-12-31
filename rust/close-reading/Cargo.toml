@@ -1,0 +1,28 @@
+[package]
+name = "close-reading"
+version = "0.1.0"
+edition = "2021"
+description = "Offline English close-reading core: sentence split, lemmatize, dictionary, optional model translation"
+authors = ["Zheng Haotian"]
+license = "MIT"
+rust-version = "1.88"
+
+[lib]
+name = "close_reading"
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = []
+android = ["dep:jni"]
+
+[dependencies]
+fancy-regex = "0.13.0"
+regex = "1.10.6"
+serde = { version = "1.0.210", features = ["derive"] }
+serde_json = "1.0.128"
+reqwest = { version = "0.12.8", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+url = "2.5.2"
+jni = { version = "0.21.1", optional = true }
+
+[dev-dependencies]
+tempfile = "3.12.0"
