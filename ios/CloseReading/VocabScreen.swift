@@ -74,7 +74,7 @@ struct VocabCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     Text(entry.surface.isEmpty ? entry.lemma : entry.surface)
-                        .font(.system(size: 22, weight: .medium, design: .serif))
+                        .font(.system(size: 22, weight: .semibold))
                     if !entry.ipa.isEmpty {
                         Text(entry.ipa)
                             .font(.system(size: 14))
@@ -105,7 +105,7 @@ struct VocabCard: View {
                 }
                 if !entry.example.isEmpty {
                     Text(entry.example)
-                        .font(.system(size: 12, design: .serif))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.onSurfaceVariant)
                 }
             }
@@ -116,7 +116,7 @@ struct VocabCard: View {
         }
         .padding(16)
         .background(Palette.card)
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.divider, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Palette.divider, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 }

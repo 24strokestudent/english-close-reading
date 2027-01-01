@@ -80,6 +80,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusEvent
@@ -87,6 +88,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -225,7 +227,7 @@ fun CloseReadingApp(store: SettingsStore) {
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Surface,
+                    containerColor = Background,
                     titleContentColor = OnSurface,
                     actionIconContentColor = OnSurfaceVariant,
                 ),
@@ -234,7 +236,7 @@ fun CloseReadingApp(store: SettingsStore) {
         bottomBar = {
             NavigationBar(
                 modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height },
-                containerColor = SurfaceContainer,
+                containerColor = SurfaceContainerLowest,
             ) {
                 NavigationBarItem(
                     selected = tab == Tab.Read,
@@ -348,6 +350,7 @@ fun CloseReadingApp(store: SettingsStore) {
                         readingMode = readingMode,
                         vocab = vocab,
                         activeWord = activeWord,
+                        status = status,
                         showTranslation = showTranslation,
                         showNote = showNote,
                         tapHintVisible = tapHintVisible,
@@ -492,8 +495,8 @@ fun CloseReadingApp(store: SettingsStore) {
 
 @Composable
 private fun navigationColors() = NavigationBarItemDefaults.colors(
-    selectedIconColor = OnPrimaryContainer,
-    selectedTextColor = OnSurface,
+    selectedIconColor = Primary,
+    selectedTextColor = Primary,
     indicatorColor = PrimaryContainer,
     unselectedIconColor = OnSurfaceVariant,
     unselectedTextColor = OnSurfaceVariant,
@@ -510,6 +513,7 @@ private fun ReadPane(
     readingMode: Boolean,
     vocab: List<VocabEntry>,
     activeWord: ActiveWord?,
+    status: String,
     showTranslation: Boolean,
     showNote: Boolean,
     tapHintVisible: Boolean,
@@ -535,12 +539,21 @@ private fun ReadPane(
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
-            CollapsedArticleBar(
-                article = article,
-                sentenceCount = result?.sentenceCount ?: 0,
-                paragraphCount = paragraphs.size,
-                onEdit = onEdit,
-            )
+            Column {
+                ArticleHeroBanner(
+                    article = article,
+                    sentenceCount = result?.sentenceCount ?: 0,
+                    paragraphCount = paragraphs.size,
+                    onEdit = onEdit,
+                )
+                Spacer(Modifier.height(12.dp))
+                ProgressSummaryCard(
+                    sentenceCount = result?.sentenceCount ?: 0,
+                    paragraphCount = paragraphs.size,
+                    vocabCount = vocab.size,
+                    status = status,
+                )
+            }
         }
         AnimatedVisibility(
             visible = !readingMode,
@@ -548,6 +561,20 @@ private fun ReadPane(
             exit = fadeOut(),
         ) {
             Column {
+                ArticleHeroBanner(
+                    article = article,
+                    sentenceCount = result?.sentenceCount ?: 0,
+                    paragraphCount = paragraphs.size,
+                    onEdit = null,
+                )
+                Spacer(Modifier.height(12.dp))
+                ProgressSummaryCard(
+                    sentenceCount = result?.sentenceCount ?: 0,
+                    paragraphCount = paragraphs.size,
+                    vocabCount = vocab.size,
+                    status = status,
+                )
+                Spacer(Modifier.height(12.dp))
                 ArticleInputCard(
                     article = article,
                     onArticle = onArticle,
@@ -616,36 +643,108 @@ private fun ReadPane(
 }
 
 @Composable
-private fun CollapsedArticleBar(
+private fun ArticleHeroBanner(
     article: String,
     sentenceCount: Int,
     paragraphCount: Int,
-    onEdit: () -> Unit,
+    onEdit: (() -> Unit)?,
 ) {
-    Row(
+    val preview = article.replace('\n', ' ').trim()
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SurfaceContainer, RoundedCornerShape(RadiusLg))
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .clip(RoundedCornerShape(RadiusLg))
+            .background(Brush.linearGradient(listOf(PrimaryBright, PrimaryDeep)))
+            .padding(18.dp),
     ) {
-        Icon(
-            Icons.AutoMirrored.Outlined.MenuBook,
-            contentDescription = null,
-            tint = OnSurfaceVariant,
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(72.dp)
+                .background(Tertiary.copy(alpha = 0.92f), CircleShape),
         )
-        Column(Modifier.weight(1f)) {
-            Text("共 $sentenceCount 句 · $paragraphCount 段", style = LabelLargeStyle, color = OnSurface)
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 28.dp)
+                .size(54.dp)
+                .background(Color.White.copy(alpha = 0.16f), CircleShape),
+        )
+        Column(Modifier.fillMaxWidth()) {
+            Text("当前文章", style = LabelMediumStyle, color = Color.White.copy(alpha = 0.86f))
             Text(
-                article.replace('\n', ' ').trim(),
-                style = BodySmallStyle,
-                color = OnSurfaceVariant,
-                maxLines = 1,
+                if (preview.isBlank()) "贴上英语文章，按句精读" else preview,
+                style = TitleMediumStyle,
+                color = OnPrimary,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 6.dp, end = 56.dp),
             )
+            Text(
+                if (sentenceCount > 0) "共 $sentenceCount 句 · $paragraphCount 段" else "还没有分句结果",
+                style = BodySmallStyle,
+                color = Color.White.copy(alpha = 0.86f),
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            if (onEdit != null) {
+                TonalActionButton(
+                    text = "编辑文章",
+                    onClick = onEdit,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
         }
-        TonalActionButton(text = "编辑文章", onClick = onEdit)
+    }
+}
+
+@Composable
+private fun ProgressSummaryCard(
+    sentenceCount: Int,
+    paragraphCount: Int,
+    vocabCount: Int,
+    status: String,
+) {
+    WhiteCard {
+        Column {
+            Text("本次进度", style = TitleMediumStyle, color = OnSurface)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SummaryStat(label = "句子", value = sentenceCount.toString(), modifier = Modifier.weight(1f))
+                SummaryStat(label = "段落", value = paragraphCount.toString(), modifier = Modifier.weight(1f))
+                SummaryStat(label = "生词", value = vocabCount.toString(), modifier = Modifier.weight(1f))
+            }
+            val ready = status.startsWith("模型已配置：") || status == "本地演练模式"
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .background(if (ready) Mint else Tertiary, CircleShape),
+                )
+                Text(status, style = BodySmallStyle, color = OnSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryStat(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .background(SurfaceContainer, RoundedCornerShape(RadiusMd))
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+    ) {
+        Text(value, style = TitleMediumStyle, color = Primary)
+        Text(label, style = BodySmallStyle, color = OnSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
@@ -907,12 +1006,11 @@ private fun ClickableEnglish(
                                 cornerRadius = CornerRadius(RadiusXs.toPx(), RadiusXs.toPx()),
                             )
                         } else if (saved) {
-                            val barHeight = 3.dp.toPx()
-                            val top = rect.bottom - rect.height * 0.20f
-                            drawRect(
+                            drawRoundRect(
                                 color = SavedWordHighlight,
-                                topLeft = Offset(rect.left, top),
-                                size = Size(rect.width, barHeight.coerceAtMost(rect.height * 0.20f).coerceAtLeast(barHeight)),
+                                topLeft = Offset(rect.left - 1.dp.toPx(), rect.top),
+                                size = Size(rect.width + 2.dp.toPx(), rect.height),
+                                cornerRadius = CornerRadius(RadiusXs.toPx(), RadiusXs.toPx()),
                             )
                         }
                     }
@@ -978,10 +1076,10 @@ private fun VocabPane(
                 Box(
                     modifier = Modifier
                         .size(72.dp)
-                        .background(SurfaceContainer, CircleShape),
+                        .background(PrimaryContainer, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Outlined.Book, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(32.dp))
+                    Icon(Icons.Outlined.Book, contentDescription = null, tint = Primary, modifier = Modifier.size(32.dp))
                 }
                 Text("还没有生词", style = TitleMediumStyle, color = OnSurface, modifier = Modifier.padding(top = 16.dp))
                 Text(

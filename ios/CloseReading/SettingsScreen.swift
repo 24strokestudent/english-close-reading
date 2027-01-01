@@ -54,8 +54,8 @@ struct SettingsScreen: View {
                 }
                 .padding(16)
                 .background(Palette.card)
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.divider, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Palette.divider, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 20))
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text("本地与词典选项")
@@ -79,8 +79,8 @@ struct SettingsScreen: View {
                 }
                 .padding(16)
                 .background(Palette.card)
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.divider, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Palette.divider, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 20))
 
                 Button("保存设置") {
                     focusedField = nil

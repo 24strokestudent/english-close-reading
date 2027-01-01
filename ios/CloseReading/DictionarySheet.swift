@@ -12,7 +12,7 @@ struct DictionarySheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(token)
-                        .font(.system(size: 32, weight: .medium, design: .serif))
+                        .font(.system(size: 32, weight: .semibold))
                     if !data.lemma.isEmpty && !WordMatch.sameWord(token, data.lemma) {
                         Text("原形 \(data.lemma)")
                             .font(.system(size: 12))
@@ -28,7 +28,7 @@ struct DictionarySheet: View {
                         HStack {
                             if !data.ipa.isEmpty {
                                 Text(data.ipa)
-                                    .font(.system(size: 17, design: .serif))
+                                    .font(.system(size: 17))
                             }
                             if !data.pos.isEmpty {
                                 Text(data.pos)
@@ -51,7 +51,7 @@ struct DictionarySheet: View {
                                     .foregroundStyle(Palette.onSurfaceVariant)
                                 if !data.example.isEmpty {
                                     Text(data.example)
-                                        .font(.system(size: 16, design: .serif))
+                                        .font(.system(size: 16))
                                 }
                                 if !data.exampleZh.isEmpty {
                                     Text(data.exampleZh)

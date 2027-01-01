@@ -47,7 +47,7 @@ internal fun StatusPill(status: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .height(32.dp)
-            .background(background, RoundedCornerShape(RadiusSm))
+            .background(background, RoundedCornerShape(999.dp))
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -211,7 +211,7 @@ internal fun WhiteCard(
         modifier = modifier
             .fillMaxWidth()
             .background(SurfaceContainerLowest, RoundedCornerShape(RadiusLg))
-            .border(1.dp, Divider, RoundedCornerShape(RadiusLg))
+            .border(1.dp, OutlineVariant, RoundedCornerShape(RadiusLg))
             .padding(16.dp),
     ) {
         content()

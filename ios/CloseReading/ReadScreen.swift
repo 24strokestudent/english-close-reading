@@ -34,8 +34,10 @@ struct ReadScreen: View {
                         onSettings: onOpenSettings
                     )
                 }
+                articleHero
+                progressSummary
                 if readingMode {
-                    collapsedArticle
+                    EmptyView()
                 } else {
                     articleCard
                     howToCard
@@ -92,29 +94,90 @@ struct ReadScreen: View {
         .toolbarBackground(Palette.background, for: .navigationBar)
     }
 
-    private var collapsedArticle: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("共 \(result.sentenceCount) 句 · \(result.paragraphs.count) 段")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Palette.onSurface)
-                Text(article.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines))
+    private var articleHero: some View {
+        let preview = article.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        return ZStack(alignment: .topTrailing) {
+            Circle()
+                .fill(Palette.accentYellow.opacity(0.92))
+                .frame(width: 72, height: 72)
+                .offset(x: 10, y: -10)
+            Circle()
+                .fill(Color.white.opacity(0.16))
+                .frame(width: 54, height: 54)
+                .offset(x: -18, y: 78)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("当前文章")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.86))
+                Text(preview.isEmpty ? "贴上英语文章，按句精读" : preview)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Palette.onPrimary)
+                    .lineLimit(2)
+                    .padding(.trailing, 48)
+                Text(result.sentenceCount > 0 ? "共 \(result.sentenceCount) 句 · \(result.paragraphs.count) 段" : "还没有分句结果")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.white.opacity(0.86))
+                if readingMode {
+                    Button("编辑文章") { editing = true }
+                        .font(.system(size: 14, weight: .medium))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(Palette.primaryContainer)
+                        .foregroundStyle(Palette.onPrimaryContainer)
+                        .clipShape(Capsule())
+                        .padding(.top, 6)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(18)
+        .background(
+            LinearGradient(colors: [Palette.primaryBright, Palette.primaryDeep], startPoint: .topLeading, endPoint: .bottomTrailing)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+
+    private var progressSummary: some View {
+        let ready = status.hasPrefix("模型已配置：") || status == "本地演练模式"
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("本次进度")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Palette.onSurface)
+            HStack(spacing: 8) {
+                summaryStat("句子", "\(result.sentenceCount)")
+                summaryStat("段落", "\(result.paragraphs.count)")
+                summaryStat("生词", "\(vocab.count)")
+            }
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(ready ? Palette.noteAccent : Palette.accentYellow)
+                    .frame(width: 10, height: 10)
+                Text(status)
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.onSurfaceVariant)
-                    .lineLimit(1)
             }
-            Spacer()
-            Button("编辑文章") { editing = true }
-                .font(.system(size: 14, weight: .medium))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(Palette.primaryContainer)
-                .foregroundStyle(Palette.onPrimaryContainer)
-                .clipShape(Capsule())
         }
-        .padding(12)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.card)
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Palette.divider, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+
+    private func summaryStat(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Palette.primary)
+            Text(label)
+                .font(.system(size: 12))
+                .foregroundStyle(Palette.onSurfaceVariant)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.surfaceContainer)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     private var articleCard: some View {
@@ -130,14 +193,14 @@ struct ReadScreen: View {
             ZStack(alignment: .topLeading) {
                 if article.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text("把英语文章贴在这里。段落之间空一行。")
-                        .font(.system(size: 16, design: .serif))
+                        .font(.system(size: 16))
                         .foregroundStyle(Palette.inkFaint)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 16)
                 }
                 TextEditor(text: $article)
                     .focused(articleFocused)
-                    .font(.system(size: 16, design: .serif))
+                    .font(.system(size: 16))
                     .frame(minHeight: 180)
                     .padding(8)
                     .scrollContentBackground(.hidden)
@@ -164,8 +227,8 @@ struct ReadScreen: View {
         }
         .padding(16)
         .background(Palette.card)
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.divider, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Palette.divider, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
     private var howToCard: some View {
@@ -181,8 +244,8 @@ struct ReadScreen: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.card)
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.divider, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Palette.divider, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
     private var displayChips: some View {
@@ -232,18 +295,18 @@ struct SentenceBlock: View {
                     ForEach(Array(sentence.tokens.enumerated()), id: \.offset) { _, token in
                         if token.word {
                             Button(token.text) { onWord(token.text) }
-                                .font(.system(size: 18, design: .serif))
-                                .foregroundStyle(WordMatch.sameWord(token.text, activeWord) ? Palette.primary : Palette.onSurface)
-                                .overlay(alignment: .bottom) {
-                                    if vocab.contains(where: { WordMatch.tokenMatches(token.text, entry: $0) }) {
-                                        Rectangle()
-                                            .fill(Palette.savedWord)
-                                            .frame(height: 3)
-                                    }
-                                }
+                                .font(.system(size: 18))
+                                .foregroundStyle(WordMatch.sameWord(token.text, activeWord) ? Palette.onPrimary : Palette.onSurface)
+                                .padding(.horizontal, 1)
+                                .background(
+                                    WordMatch.sameWord(token.text, activeWord)
+                                        ? Palette.primary
+                                        : (vocab.contains(where: { WordMatch.tokenMatches(token.text, entry: $0) }) ? Palette.savedWord : Color.clear)
+                                )
+                                .clipShape(RoundedRectangle(cornerRadius: 4))
                         } else {
                             Text(token.text)
-                                .font(.system(size: 18, design: .serif))
+                                .font(.system(size: 18))
                                 .foregroundStyle(Palette.onSurface)
                         }
                     }

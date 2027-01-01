@@ -74,7 +74,7 @@ struct ContentView: View {
             .tag(2)
         }
         .background(Palette.background.ignoresSafeArea())
-        .toolbarBackground(Palette.background, for: .tabBar)
+        .toolbarBackground(Palette.card, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
         .task { await boot() }
         .sheet(isPresented: Binding(

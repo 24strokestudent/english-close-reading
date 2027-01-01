@@ -33,26 +33,28 @@ import {
 } from '../model/NativeClient';
 import { loadSettings, saveSettings } from '../model/SettingsStore';
 
-const PRIMARY = '#1D4E40';
+const PRIMARY = '#3B7BF6';
+const PRIMARY_DEEP = '#2F6AE0';
 const ON_PRIMARY = '#FFFFFF';
-const PRIMARY_CONTAINER = '#DCE9E1';
-const ON_PRIMARY_CONTAINER = '#143A2F';
-const TERTIARY_CONTAINER = '#FEF3DC';
-const ON_TERTIARY_CONTAINER = '#6B3E06';
+const PRIMARY_CONTAINER = '#DCE8FF';
+const ON_PRIMARY_CONTAINER = '#1A3F9A';
+const TERTIARY = '#F6CD58';
+const TERTIARY_CONTAINER = '#FFF4D6';
+const ON_TERTIARY_CONTAINER = '#7A5A10';
+const MINT = '#7EC69B';
 const ERROR_CONTAINER = '#FCECE8';
 const ON_ERROR_CONTAINER = '#7E2715';
-const BACKGROUND = '#FBF8F3';
-const ON_SURFACE = '#1E1B18';
-const ON_SURFACE_VARIANT = '#5F5950';
+const BACKGROUND = '#F7F9FC';
+const ON_SURFACE = '#1A2138';
+const ON_SURFACE_VARIANT = '#6B7280';
 const SURFACE_LOWEST = '#FFFFFF';
-const SURFACE_CONTAINER = '#F3EFE7';
-const SURFACE_HIGH = '#EAE4D8';
-const OUTLINE = '#8C8478';
-const DIVIDER = '#E8E2D7';
-const INK_TRANSLATION = '#4A453E';
-const INK_FAINT = '#7A736A';
-const SAVED_WORD = '#FBE3B3';
-const NOTE_ACCENT = '#B9CDBF';
+const SURFACE_CONTAINER = '#F5F8FF';
+const OUTLINE = '#C5CEDD';
+const DIVIDER = '#E6ECF5';
+const INK_TRANSLATION = '#3F4758';
+const INK_FAINT = '#8B93A3';
+const SAVED_WORD = '#DCE8FF';
+const NOTE_ACCENT = '#7EC69B';
 
 @Entry
 @Component
@@ -410,7 +412,7 @@ struct Index {
         }.tabBar(this.TabLabel('设置', 2))
       }
       .barMode(BarMode.Fixed)
-      .barBackgroundColor(SURFACE_CONTAINER)
+      .barBackgroundColor(SURFACE_LOWEST)
       .onChange((index: number) => {
         this.currentTab = index;
       })
@@ -476,7 +478,7 @@ struct Index {
         .fontColor(this.currentTab === index ? ON_PRIMARY_CONTAINER : ON_SURFACE_VARIANT)
         .padding({ left: 12, right: 12, top: 8, bottom: 8 })
         .backgroundColor(this.currentTab === index ? PRIMARY_CONTAINER : SURFACE_CONTAINER)
-        .borderRadius(16)
+        .borderRadius(20)
     }
     .justifyContent(FlexAlign.Center)
     .height(56)
@@ -486,9 +488,9 @@ struct Index {
   ReadPane() {
     Scroll() {
       Column() {
-        if (this.readingMode()) {
-          this.CollapsedArticle()
-        } else {
+        this.ArticleHero()
+        this.ProgressSummary()
+        if (!this.readingMode()) {
           this.ArticleCard()
           this.HowToCard()
         }
@@ -534,38 +536,113 @@ struct Index {
   }
 
   @Builder
-  CollapsedArticle() {
-    Row() {
+  ArticleHero() {
+    Stack({ alignContent: Alignment.TopEnd }) {
       Column() {
-        Text(`共 ${this.result.sentenceCount} 句 · ${this.result.paragraphs.length} 段`)
-          .fontSize(14)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(ON_SURFACE)
-        Text(this.article.replace(/\n/g, ' ').trim())
+        Text('当前文章')
           .fontSize(12)
-          .fontColor(ON_SURFACE_VARIANT)
-          .maxLines(1)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#DBE7FF')
+        Text(this.article.replace(/\n/g, ' ').trim().length > 0 ? this.article.replace(/\n/g, ' ').trim() : '贴上英语文章，按句精读')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(ON_PRIMARY)
+          .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .margin({ top: 2 })
+          .margin({ top: 6, right: 48 })
+        Text(this.result.sentenceCount > 0 ? `共 ${this.result.sentenceCount} 句 · ${this.result.paragraphs.length} 段` : '还没有分句结果')
+          .fontSize(12)
+          .fontColor('#DBE7FF')
+          .margin({ top: 8 })
+        if (this.readingMode()) {
+          Text('编辑文章')
+            .fontSize(14)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(ON_PRIMARY_CONTAINER)
+            .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+            .backgroundColor(PRIMARY_CONTAINER)
+            .borderRadius(20)
+            .margin({ top: 12 })
+            .onClick(() => {
+              this.editing = true;
+            })
+        }
       }
-      .layoutWeight(1)
+      .width('100%')
       .alignItems(HorizontalAlign.Start)
-      Text('编辑文章')
-        .fontSize(14)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(ON_PRIMARY_CONTAINER)
-        .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-        .backgroundColor(PRIMARY_CONTAINER)
-        .borderRadius(20)
-        .onClick(() => {
-          this.editing = true;
-        })
+      Column()
+        .width(72)
+        .height(72)
+        .borderRadius(36)
+        .backgroundColor(TERTIARY)
+        .opacity(0.92)
+        .margin({ top: -8, right: -8 })
     }
     .width('100%')
-    .padding(12)
+    .padding(18)
     .margin({ top: 8, bottom: 8 })
+    .linearGradient({
+      angle: 135,
+      colors: [[PRIMARY, 0.0], [PRIMARY_DEEP, 1.0]]
+    })
+    .borderRadius(20)
+  }
+
+  @Builder
+  ProgressSummary() {
+    Column() {
+      Text('本次进度')
+        .fontSize(16)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(ON_SURFACE)
+      Row() {
+        this.SummaryStat('句子', `${this.result.sentenceCount}`)
+        this.SummaryStat('段落', `${this.result.paragraphs.length}`)
+        this.SummaryStat('生词', `${this.vocab.length}`)
+      }
+      .width('100%')
+      .margin({ top: 12 })
+      Row() {
+        Column()
+          .width(10)
+          .height(10)
+          .borderRadius(5)
+          .backgroundColor(this.status.startsWith('模型已配置：') || this.status === '本地演练模式' ? MINT : TERTIARY)
+        Text(this.status)
+          .fontSize(12)
+          .fontColor(ON_SURFACE_VARIANT)
+          .margin({ left: 8 })
+      }
+      .width('100%')
+      .margin({ top: 12 })
+    }
+    .width('100%')
+    .padding(16)
+    .margin({ bottom: 8 })
+    .backgroundColor(SURFACE_LOWEST)
+    .border({ width: 1, color: DIVIDER })
+    .borderRadius(20)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  SummaryStat(label: string, value: string) {
+    Column() {
+      Text(value)
+        .fontSize(16)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(PRIMARY)
+      Text(label)
+        .fontSize(12)
+        .fontColor(ON_SURFACE_VARIANT)
+        .margin({ top: 2 })
+    }
+    .layoutWeight(1)
+    .padding(10)
+    .margin({ right: 8 })
     .backgroundColor(SURFACE_CONTAINER)
-    .borderRadius(16)
+    .borderRadius(12)
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
@@ -590,7 +667,7 @@ struct Index {
         .height(180)
         .margin({ top: 8 })
         .fontSize(16)
-        .fontFamily('serif')
+        .fontFamily('sans-serif')
         .fontColor(ON_SURFACE)
         .placeholderColor(INK_FAINT)
         .backgroundColor(SURFACE_LOWEST)
@@ -657,7 +734,7 @@ struct Index {
     .margin({ top: 8 })
     .backgroundColor(SURFACE_LOWEST)
     .border({ width: 1, color: DIVIDER })
-    .borderRadius(16)
+    .borderRadius(20)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -686,7 +763,7 @@ struct Index {
     .margin({ top: 16 })
     .backgroundColor(SURFACE_LOWEST)
     .border({ width: 1, color: DIVIDER })
-    .borderRadius(16)
+    .borderRadius(20)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -698,13 +775,13 @@ struct Index {
         .fontColor(ON_SURFACE_VARIANT)
         .padding({ left: 10, right: 10, top: 6, bottom: 6 })
         .backgroundColor(SURFACE_CONTAINER)
-        .borderRadius(16)
+        .borderRadius(20)
       Text('译文')
         .fontSize(12)
         .fontColor(this.showTranslation ? ON_PRIMARY_CONTAINER : ON_SURFACE_VARIANT)
         .padding({ left: 10, right: 10, top: 6, bottom: 6 })
         .backgroundColor(this.showTranslation ? PRIMARY_CONTAINER : Color.Transparent)
-        .borderRadius(16)
+        .borderRadius(20)
         .margin({ left: 8 })
         .onClick(() => {
           this.showTranslation = !this.showTranslation;
@@ -714,7 +791,7 @@ struct Index {
         .fontColor(this.showNote ? ON_PRIMARY_CONTAINER : ON_SURFACE_VARIANT)
         .padding({ left: 10, right: 10, top: 6, bottom: 6 })
         .backgroundColor(this.showNote ? PRIMARY_CONTAINER : Color.Transparent)
-        .borderRadius(16)
+        .borderRadius(20)
         .margin({ left: 8 })
         .onClick(() => {
           this.showNote = !this.showNote;
@@ -744,20 +821,16 @@ struct Index {
             if (token.word) {
               Span(token.text)
                 .fontSize(18)
-                .fontFamily('serif')
+                .fontFamily('sans-serif')
                 .fontColor(this.activeSentenceId === sentence.id && this.activeTokenIndex === index ? ON_PRIMARY : ON_SURFACE)
-                .backgroundColor(this.activeSentenceId === sentence.id && this.activeTokenIndex === index ? PRIMARY : Color.Transparent)
-                .decoration({
-                  type: this.wordSaved(token.text) ? TextDecorationType.Underline : TextDecorationType.None,
-                  color: SAVED_WORD
-                })
+                .backgroundColor(this.activeSentenceId === sentence.id && this.activeTokenIndex === index ? PRIMARY : (this.wordSaved(token.text) ? SAVED_WORD : Color.Transparent))
                 .onClick(() => {
                   this.openWord(sentence.id, index, token.text);
                 })
             } else {
               Span(token.text)
                 .fontSize(18)
-                .fontFamily('serif')
+                .fontFamily('sans-serif')
                 .fontColor(ON_SURFACE)
             }
           }, (token: TokenSpan, index: number) => `${sentence.id}-${index}-${token.text}`)
@@ -870,7 +943,7 @@ struct Index {
         Row() {
           Text(entry.surface.length > 0 ? entry.surface : entry.lemma)
             .fontSize(22)
-            .fontFamily('serif')
+            .fontFamily('sans-serif')
             .fontWeight(FontWeight.Medium)
             .fontColor(ON_SURFACE)
           if (entry.ipa.length > 0) {
@@ -908,7 +981,7 @@ struct Index {
         if (entry.example.length > 0) {
           Text(entry.example)
             .fontSize(12)
-            .fontFamily('serif')
+            .fontFamily('sans-serif')
             .fontColor(ON_SURFACE_VARIANT)
             .margin({ top: 6 })
         }
@@ -928,7 +1001,7 @@ struct Index {
     .margin({ top: 12 })
     .backgroundColor(SURFACE_LOWEST)
     .border({ width: 1, color: DIVIDER })
-    .borderRadius(16)
+    .borderRadius(20)
     .alignItems(VerticalAlign.Top)
   }
 
@@ -1024,7 +1097,7 @@ struct Index {
         .margin({ top: 8 })
         .backgroundColor(SURFACE_LOWEST)
         .border({ width: 1, color: DIVIDER })
-        .borderRadius(16)
+        .borderRadius(20)
         .alignItems(HorizontalAlign.Start)
 
         Column() {
@@ -1080,7 +1153,7 @@ struct Index {
         .margin({ top: 12 })
         .backgroundColor(SURFACE_LOWEST)
         .border({ width: 1, color: DIVIDER })
-        .borderRadius(16)
+        .borderRadius(20)
         .alignItems(HorizontalAlign.Start)
 
         Button('保存设置')
@@ -1122,7 +1195,7 @@ struct Index {
       Row() {
         Text(this.lookupToken)
           .fontSize(32)
-          .fontFamily('serif')
+          .fontFamily('sans-serif')
           .fontWeight(FontWeight.Medium)
           .fontColor(ON_SURFACE)
           .layoutWeight(1)
@@ -1156,7 +1229,7 @@ struct Index {
           if (this.lookup.ipa.length > 0) {
             Text(this.lookup.ipa)
               .fontSize(17)
-              .fontFamily('serif')
+              .fontFamily('sans-serif')
               .fontColor(ON_SURFACE)
           }
           if (this.lookup.pos.length > 0) {
@@ -1186,7 +1259,7 @@ struct Index {
             if (this.lookup.example.length > 0) {
               Text(this.lookup.example)
                 .fontSize(16)
-                .fontFamily('serif')
+                .fontFamily('sans-serif')
                 .margin({ top: 6 })
             }
             if (this.lookup.exampleZh.length > 0) {
@@ -1283,7 +1356,7 @@ struct Index {
       .width('86%')
       .padding(20)
       .backgroundColor(SURFACE_LOWEST)
-      .borderRadius(16)
+      .borderRadius(20)
     }
     .width('100%')
     .height('100%')
