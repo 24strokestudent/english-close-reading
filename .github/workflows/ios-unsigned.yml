@@ -18,17 +18,30 @@ jobs:
       - name: Install Rust
         run: |
           set -euo pipefail
+          # shellcheck disable=SC1091
+          if [ -f "$HOME/.cargo/env" ]; then source "$HOME/.cargo/env"; fi
+          export PATH="$HOME/.cargo/bin:$PATH"
           if ! command -v rustup >/dev/null 2>&1; then
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
+            # shellcheck disable=SC1091
+            if [ -f "$HOME/.cargo/env" ]; then source "$HOME/.cargo/env"; fi
+            hash -r
           fi
+          command -v rustup
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          # shellcheck disable=SC1091
-          source "$HOME/.cargo/env"
           rustup toolchain install stable --profile minimal
           rustup default stable
           rustup target add aarch64-apple-ios
           rustc --version
           cargo --version
+          VERSION="$(rustc --version | awk '{print $2}')"
+          MAJOR="${VERSION%%.*}"
+          REST="${VERSION#*.}"
+          MINOR="${REST%%.*}"
+          if [ "$MAJOR" -lt 1 ] || { [ "$MAJOR" -eq 1 ] && [ "$MINOR" -lt 88 ]; }; then
+            echo "Rust 1.88 or newer is required; found $VERSION." >&2
+            exit 1
+          fi
 
       - name: Install XcodeGen
         run: |
