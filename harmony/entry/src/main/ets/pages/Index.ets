@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { inputMethod } from '@kit.IMEKit';
 import {
   AppSettings,
   CloseReadResult,
@@ -256,7 +257,21 @@ struct Index {
     return false;
   }
 
+  private hideKeyboard(): void {
+    try {
+      this.getUIContext().getFocusController().clearFocus();
+    } catch (err) {
+      // Focus may already be gone. The input method call below still hides the keyboard.
+    }
+    try {
+      inputMethod.getController().stopInputSession();
+    } catch (err) {
+      // Some devices reject the session stop if the keyboard is already closed.
+    }
+  }
+
   private async startRead(): Promise<void> {
+    this.hideKeyboard();
     if (this.article.trim().length === 0) {
       this.showBanner(false, '文章是空的。请先粘贴英语文章，或点「载入示例」。');
       return;

@@ -2,11 +2,17 @@ import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { asset } from '@kit.AssetStoreKit';
 import { util } from '@kit.ArkTS';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { AppSettings } from './Types';
+import {
+  ASSET_NOT_FOUND,
+  ApiKeyStore,
+  planApiKeyWrite,
+  writeApiKeySafely
+} from './KeyStore';
 
 const STORE_NAME = 'close-reading-settings';
 const KEY_ALIAS = 'close_reading_ai_api_key';
-const MAX_KEY_BYTES = 1024;
 
 function stringToArray(value: string): Uint8Array {
   const encoder = new util.TextEncoder();
@@ -18,9 +24,50 @@ function arrayToString(value: Uint8Array): string {
   return decoder.decodeToString(value);
 }
 
-async function readApiKey(): Promise<string> {
+function aliasQuery(): asset.AssetMap {
   const query: asset.AssetMap = new Map();
   query.set(asset.Tag.ALIAS, stringToArray(KEY_ALIAS));
+  return query;
+}
+
+function assetErrorCode(err: Error): number {
+  const business = err as BusinessError;
+  if (business !== undefined && typeof business.code === 'number') {
+    return business.code;
+  }
+  return 0;
+}
+
+class AssetApiKeyStore implements ApiKeyStore {
+  async updateSecret(secret: string): Promise<void> {
+    const attrs: asset.AssetMap = new Map();
+    attrs.set(asset.Tag.SECRET, stringToArray(secret));
+    attrs.set(asset.Tag.ACCESSIBILITY, asset.Accessibility.DEVICE_FIRST_UNLOCKED);
+    await asset.update(aliasQuery(), attrs);
+  }
+
+  async addOverwrite(secret: string): Promise<void> {
+    const attr: asset.AssetMap = new Map();
+    attr.set(asset.Tag.SECRET, stringToArray(secret));
+    attr.set(asset.Tag.ALIAS, stringToArray(KEY_ALIAS));
+    attr.set(asset.Tag.ACCESSIBILITY, asset.Accessibility.DEVICE_FIRST_UNLOCKED);
+    attr.set(asset.Tag.CONFLICT_RESOLUTION, asset.ConflictResolution.OVERWRITE);
+    await asset.add(attr);
+  }
+
+  async removeSecret(): Promise<void> {
+    try {
+      await asset.remove(aliasQuery());
+    } catch (err) {
+      if (assetErrorCode(err as Error) !== ASSET_NOT_FOUND) {
+        throw new Error('API 密钥没有从安全存储里清除。');
+      }
+    }
+  }
+}
+
+async function readApiKey(): Promise<string> {
+  const query: asset.AssetMap = aliasQuery();
   query.set(asset.Tag.RETURN_TYPE, asset.ReturnType.ALL);
   try {
     const found: Array<asset.AssetMap> = await asset.query(query);
@@ -38,26 +85,11 @@ async function readApiKey(): Promise<string> {
 }
 
 async function writeApiKey(value: string): Promise<void> {
-  const query: asset.AssetMap = new Map();
-  query.set(asset.Tag.ALIAS, stringToArray(KEY_ALIAS));
-  try {
-    await asset.remove(query);
-  } catch (err) {
-    // Missing alias is fine. The next add writes the new key.
-  }
-  const trimmed = value.trim();
-  if (trimmed.length === 0) {
-    return;
-  }
-  const secret = stringToArray(trimmed);
-  if (secret.length > MAX_KEY_BYTES) {
+  const plan = planApiKeyWrite(value);
+  if (plan.tooLong) {
     throw new Error('API 密钥太长，关键资产存储最多保存 1024 字节。');
   }
-  const attr: asset.AssetMap = new Map();
-  attr.set(asset.Tag.SECRET, secret);
-  attr.set(asset.Tag.ALIAS, stringToArray(KEY_ALIAS));
-  attr.set(asset.Tag.ACCESSIBILITY, asset.Accessibility.DEVICE_FIRST_UNLOCKED);
-  await asset.add(attr);
+  await writeApiKeySafely(new AssetApiKeyStore(), value);
 }
 
 export async function loadSettings(context: common.UIAbilityContext): Promise<AppSettings> {
@@ -70,6 +102,13 @@ export async function loadSettings(context: common.UIAbilityContext): Promise<Ap
   settings.aiMock = (await store.get('ai_mock', false)) === true;
   settings.dictOnlineEnabled = (await store.get('dict_online_enabled', false)) === true;
   settings.aiApiKey = await readApiKey();
+  if (settings.aiApiKey.length === 0 && await store.has('ai_api_key')) {
+    const legacy = `${await store.get('ai_api_key', '')}`.trim();
+    if (legacy.length > 0) {
+      await writeApiKey(legacy);
+      settings.aiApiKey = legacy;
+    }
+  }
   // Older builds must not leave a plaintext key in preferences.
   if (await store.has('ai_api_key')) {
     await store.delete('ai_api_key');

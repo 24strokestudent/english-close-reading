@@ -48,7 +48,7 @@ HarmonyOS NEXT 工程检查：
 ## 代码约定
 
 - 核心逻辑放在 `rust/close-reading`。Compose 界面放在 `android/`，鸿蒙界面放在 `harmony/`。
-- Compose 客户端继续使用 JNI。鸿蒙使用 `ohos_ffi` 的 C ABI 和 NAPI，不要把 JNI 符号直接暴露给 ArkTS。
+- Compose 客户端继续使用 JNI。鸿蒙使用 `c_ffi` 的 C ABI 和 NAPI，不要把 JNI 符号直接暴露给 ArkTS。
 - 文章、模型输出和词典文字按普通文本处理。
 - 不要把 API 密钥、keystore、鸿蒙签名材料或 `local.properties` 提交进仓库。
 - 词库修订优先写在 `data/overrides.json`，并补上测试。
