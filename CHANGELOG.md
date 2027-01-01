@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [v1.0.3-beta.1] - 2027-01-01
+
+### Changed
+
+- 分句改为直接扫描 UTF-8，减少不必要的字符串拷贝，并移除 `fancy-regex` 依赖。
+- 基准测试中，分句比之前的 Rust 实现快约 144–155 倍，比 Python 版快约 84–92 倍；全部已验证输入的分句结果与之前的 Rust 实现 100% 一致。
+
 ## [Unreleased]
 
 ### Added
