@@ -3,14 +3,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val keystorePath = System.getenv("KEYSTORE_PATH")?.trim().orEmpty()
-val keystorePassword = System.getenv("KEYSTORE_PASSWORD").orEmpty()
+val keystorePathEnv = System.getenv("KEYSTORE_PATH")?.trim().orEmpty()
+val storePasswordEnv = System.getenv("KEYSTORE_PASSWORD").orEmpty()
 val keyAliasEnv = System.getenv("KEY_ALIAS")?.trim().orEmpty()
-val keyPassword = System.getenv("KEY_PASSWORD").orEmpty()
-val hasReleaseSigning = keystorePath.isNotEmpty() &&
-    keystorePassword.isNotEmpty() &&
+val keyPasswordEnv = System.getenv("KEY_PASSWORD").orEmpty()
+val hasReleaseSigning = keystorePathEnv.isNotEmpty() &&
+    storePasswordEnv.isNotEmpty() &&
     keyAliasEnv.isNotEmpty() &&
-    keyPassword.isNotEmpty()
+    keyPasswordEnv.isNotEmpty()
 
 android {
     namespace = "com.zhenghaotian.closereading"
@@ -21,7 +21,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = 5
-        versionName = "1.0.3-beta.2"
+        versionName = "1.0.3-beta.3"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
@@ -30,10 +30,10 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = file(keystorePath)
-                storePassword = keystorePassword
+                storeFile = file(keystorePathEnv)
+                storePassword = storePasswordEnv
                 keyAlias = keyAliasEnv
-                this.keyPassword = keyPassword
+                keyPassword = keyPasswordEnv
             }
         }
     }
