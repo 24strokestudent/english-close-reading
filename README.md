@@ -6,9 +6,19 @@
 
 这是本地英文精读工具。把英语文章贴进去，按句看到中文译文和一句结构说明。点句子里的单词，可以查看音标、词性和中文义项，并收进生词本。
 
-核心逻辑用 Rust 编写。移动端目前包括原生 Compose 客户端和 HarmonyOS NEXT 的原生 ArkTS / ArkUI 客户端。鸿蒙 NEXT 不能安装 APK。各端共用同一套分句、词形还原、本地词库、生词本和模型调用。界面采用暖纸色书院风格，适合长时间逐句阅读。
+核心逻辑用 Rust 编写。移动端目前覆盖原生 Compose 客户端（APK）、HarmonyOS NEXT 原生 ArkTS / ArkUI 客户端（HAP）和 iOS 原生 SwiftUI 客户端（IPA）。各端共用同一套分句、词形还原、本地词库、生词本和模型调用。界面采用暖纸色书院风格，适合长时间逐句阅读。
 
 没有配置模型时，分句和查词仍然可用，页面会说明译文需要先填写接口。
+
+## 安装包下载（按平台分类）
+
+| 平台 | 当前版本 | 签名与状态 | 直接下载 | 发布页 |
+| --- | --- | --- | --- | --- |
+| **APK（Compose 客户端）** | `v1.0.2` | 正式版，已签名，可直接安装 | [`english-close-reading-1.0.2.apk`](https://github.com/24strokestudent/english-close-reading/releases/download/v1.0.2/english-close-reading-1.0.2.apk) | [v1.0.2](https://github.com/24strokestudent/english-close-reading/releases/tag/v1.0.2) |
+| **HarmonyOS NEXT（HAP）** | `harmony-v1.0.2-beta.1` | 预发布，未签名 Release 包，需在 DevEco Studio 重签 | [`english-close-reading-harmony-1.0.2-unsigned.hap`](https://github.com/24strokestudent/english-close-reading/releases/download/harmony-v1.0.2-beta.1/english-close-reading-harmony-1.0.2-unsigned.hap) | [harmony-v1.0.2-beta.1](https://github.com/24strokestudent/english-close-reading/releases/tag/harmony-v1.0.2-beta.1) |
+| **iOS（IPA）** | `ios-v1.0.2-beta.1` | 预发布，未签名 Release 包，需 AltStore / SideStore / Sideloadly 自签 | [`english-close-reading-ios-1.0.2-unsigned.ipa`](https://github.com/24strokestudent/english-close-reading/releases/download/ios-v1.0.2-beta.1/english-close-reading-ios-1.0.2-unsigned.ipa) | [ios-v1.0.2-beta.1](https://github.com/24strokestudent/english-close-reading/releases/tag/ios-v1.0.2-beta.1) |
+
+各发布页均附带对应的 SHA-256 校验文件。
 
 ## 核心功能
 
