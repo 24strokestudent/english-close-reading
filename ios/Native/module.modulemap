@@ -1,0 +1,4 @@
+module CloseReadingCore {
+    header "close_reading.h"
+    export *
+}

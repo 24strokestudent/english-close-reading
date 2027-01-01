@@ -15,3 +15,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Run Rust tests
         run: cargo test --locked
+      - name: Run Rust tests with Android JNI
+        run: cargo test --locked --features android
+      - name: Run Rust tests with HarmonyOS C ABI
+        run: cargo test --locked --features ohos
+      - name: Run Rust tests with iOS C ABI
+        run: cargo test --locked --features ios

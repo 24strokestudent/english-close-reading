@@ -1,5 +1,5 @@
 //! JNI bridge used by the Android app. All payloads cross the boundary as JSON text.
-//! HarmonyOS uses the separate C ABI in `ohos_ffi.rs`, not these JNI symbols.
+//! HarmonyOS and iOS use the separate C ABI in `c_ffi.rs`, not these JNI symbols.
 
 use crate::bridge;
 use jni::objects::{JClass, JString};

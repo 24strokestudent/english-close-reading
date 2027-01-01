@@ -30,6 +30,15 @@
 *.cer
 *.p7b
 
+# iOS
+/ios/CloseReading.xcodeproj/
+/ios/Native/lib/
+/ios/build/
+/ios/DerivedData/
+*.ipa
+*.xcuserstate
+xcuserdata/
+
 # Secrets
 .env
 *.keystore

@@ -1,5 +1,5 @@
-//! Platform-neutral JSON bridge shared by Android JNI and the HarmonyOS NAPI layer.
-//! Android JNI symbols stay in `android_jni.rs`. HarmonyOS must not call those symbols.
+//! Platform-neutral JSON bridge shared by Android JNI, HarmonyOS NAPI, and iOS.
+//! Android JNI symbols stay in `android_jni.rs`. HarmonyOS and iOS call the C ABI instead.
 
 use crate::settings::Settings;
 use crate::vocab::{self, VocabEntry};

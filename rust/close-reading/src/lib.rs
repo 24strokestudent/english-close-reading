@@ -14,8 +14,8 @@ pub mod vocab;
 #[cfg(feature = "android")]
 mod android_jni;
 
-#[cfg(feature = "ohos")]
-mod ohos_ffi;
+#[cfg(any(feature = "ohos", feature = "ios"))]
+mod c_ffi;
 
 pub use dictionary::Dictionary;
 pub use session::{close_read, CloseReadResult};

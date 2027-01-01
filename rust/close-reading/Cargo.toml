@@ -15,6 +15,7 @@ crate-type = ["rlib", "cdylib", "staticlib"]
 default = []
 android = ["dep:jni"]
 ohos = []
+ios = []
 
 [dependencies]
 fancy-regex = "0.13.0"

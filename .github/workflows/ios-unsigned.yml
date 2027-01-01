@@ -1,0 +1,131 @@
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "ios-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  unsigned-ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        run: |
+          set -euo pipefail
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
+          fi
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          # shellcheck disable=SC1091
+          source "$HOME/.cargo/env"
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-ios
+          rustc --version
+          cargo --version
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Read app version
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < ios/VERSION)"
+          if [ -z "$VERSION" ]; then
+            echo "ios/VERSION is empty." >&2
+            exit 1
+          fi
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "IPA_NAME=english-close-reading-ios-${VERSION}-unsigned.ipa" >> "$GITHUB_ENV"
+
+      - name: Build libclose_reading.a
+        run: ./scripts/build-ios-rust.sh device
+
+      - name: Generate Xcode project
+        run: |
+          set -euo pipefail
+          cd ios
+          xcodegen generate
+          test -d CloseReading.xcodeproj
+
+      - name: Build unsigned iOS app
+        run: |
+          set -euo pipefail
+          cd ios
+          xcodebuild \
+            -project CloseReading.xcodeproj \
+            -scheme CloseReading \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath "$PWD/build" \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="ios/build/Build/Products/Release-iphoneos/CloseReading.app"
+          if [ ! -d "$APP_PATH" ]; then
+            APP_PATH=""
+            while IFS= read -r candidate; do
+              APP_PATH="$candidate"
+              break
+            done < <(find ios/build -type d -name 'CloseReading.app' -path '*Release-iphoneos*' -print)
+          fi
+          if [ -z "${APP_PATH}" ] || [ ! -d "$APP_PATH" ]; then
+            echo "CloseReading.app was not produced." >&2
+            find ios/build -name '*.app' -print || true
+            exit 1
+          fi
+          rm -rf dist Payload
+          mkdir -p dist Payload
+          cp -R "$APP_PATH" Payload/CloseReading.app
+          zip -qry "dist/${IPA_NAME}" Payload
+          (
+            cd dist
+            shasum -a 256 "$IPA_NAME" > "${IPA_NAME}.sha256"
+            cat "${IPA_NAME}.sha256"
+          )
+          ls -lh dist
+          test -f "dist/${IPA_NAME}"
+          test -f "dist/${IPA_NAME}.sha256"
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: english-close-reading-ios-${{ env.APP_VERSION }}-unsigned
+          path: |
+            dist/${{ env.IPA_NAME }}
+            dist/${{ env.IPA_NAME }}.sha256
+          if-no-files-found: error
+
+      - name: Publish unsigned IPA prerelease
+        if: startsWith(github.ref, 'refs/tags/ios-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/${{ env.IPA_NAME }}
+            dist/${{ env.IPA_NAME }}.sha256
+          prerelease: true
+          name: iOS ${{ github.ref_name }}
+          body: |
+            英文精读 iOS ${{ env.APP_VERSION }} 未签名安装包。
+
+            这是未签名 IPA，普通 iPhone 不能直接安装，需要用你自己的证书重新签名后再装到设备上。
+
+            校验和见同名 `.sha256` 文件。

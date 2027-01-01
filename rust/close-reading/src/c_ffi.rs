@@ -1,4 +1,5 @@
-//! C ABI used by the HarmonyOS NAPI wrapper. This is not the Android JNI layer.
+//! C ABI shared by the HarmonyOS NAPI wrapper and the iOS Swift bridge.
+//! This is not the Android JNI layer.
 //! Returned strings are owned by the caller and must be released with `cr_free_string`.
 
 use crate::bridge;
@@ -79,5 +80,38 @@ pub extern "C" fn cr_free_string(ptr: *mut c_char) {
     }
     unsafe {
         drop(CString::from_raw(ptr));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::ffi::CString;
+
+    fn take(ptr: *mut c_char) -> String {
+        assert!(!ptr.is_null());
+        let text = unsafe { CString::from_raw(ptr) }
+            .into_string()
+            .expect("utf-8");
+        text
+    }
+
+    #[test]
+    fn c_abi_sample_and_split_without_model() {
+        let sample = take(cr_sample_article());
+        assert!(sample.contains("close reading"));
+
+        let settings = CString::new("{}").unwrap();
+        let text = CString::new("The lake is quiet. Birds stay near the water.").unwrap();
+        let raw = take(cr_close_read(text.as_ptr(), settings.as_ptr()));
+        let value: serde_json::Value = serde_json::from_str(&raw).expect("json");
+        assert_eq!(value["ok"], false);
+        assert!(value["sentence_count"].as_u64().unwrap_or(0) >= 2);
+        assert!(value["paragraphs"].as_array().map(|rows| !rows.is_empty()).unwrap_or(false));
+
+        let word = CString::new("liked").unwrap();
+        let lookup = take(cr_lookup(word.as_ptr(), settings.as_ptr()));
+        let lookup_value: serde_json::Value = serde_json::from_str(&lookup).expect("lookup json");
+        assert_eq!(lookup_value["found"], true);
     }
 }

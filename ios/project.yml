@@ -1,0 +1,108 @@
+name: CloseReading
+options:
+  bundleIdPrefix: com.zhenghaotian
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+  xcodeVersion: "15.0"
+settings:
+  base:
+    PRODUCT_BUNDLE_IDENTIFIER: com.zhenghaotian.closereading
+    MARKETING_VERSION: "1.0.2"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    SWIFT_VERSION: "5.0"
+    ENABLE_BITCODE: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+    DEVELOPMENT_TEAM: ""
+targets:
+  CloseReading:
+    type: application
+    platform: iOS
+    sources:
+      - path: CloseReading
+      - path: Native/close_reading.h
+        headerVisibility: public
+        buildPhase: none
+      - path: Native/module.modulemap
+        buildPhase: none
+    settings:
+      base:
+        PRODUCT_NAME: CloseReading
+        PRODUCT_BUNDLE_IDENTIFIER: com.zhenghaotian.closereading
+        INFOPLIST_FILE: CloseReading/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_INCLUDE_PATHS: $(PROJECT_DIR)/Native
+        HEADER_SEARCH_PATHS: $(PROJECT_DIR)/Native
+        LIBRARY_SEARCH_PATHS: $(PROJECT_DIR)/Native/lib
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        OTHER_LDFLAGS:
+          - -lclose_reading
+          - -lc++
+          - -lobjc
+          - -lresolv
+          - -framework
+          - Foundation
+          - -framework
+          - Security
+          - -framework
+          - UIKit
+          - -framework
+          - SystemConfiguration
+          - -framework
+          - CoreFoundation
+          - -framework
+          - CFNetwork
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        DEVELOPMENT_TEAM: ""
+    preBuildScripts:
+      - name: Build Rust close-reading core
+        script: |
+          set -euo pipefail
+          export PATH="$HOME/.cargo/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
+          "$SRCROOT/../scripts/build-ios-rust.sh"
+        basedOnDependencyAnalysis: false
+        showEnvVars: false
+    info:
+      path: CloseReading/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: zh-Hans
+        CFBundleDisplayName: 英文精读
+        CFBundleExecutable: $(EXECUTABLE_NAME)
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleInfoDictionaryVersion: "6.0"
+        CFBundleName: 英文精读
+        CFBundlePackageType: APPL
+        CFBundleShortVersionString: "1.0.2"
+        CFBundleVersion: "1"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: false
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: 用于访问你填写的本机或局域网模型接口。
+        ITSAppUsesNonExemptEncryption: false
+schemes:
+  CloseReading:
+    build:
+      targets:
+        CloseReading: all
+    run:
+      config: Debug
+    archive:
+      config: Release
