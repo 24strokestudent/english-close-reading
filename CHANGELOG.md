@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [v1.0.3-beta.4] - 2027-01-02
+
+### Added
+
+- 新增应用内「账户与充值」：可用 5 元 / 300 次兑换码开户或续费，查看剩余次数，并用 `rd_` 密钥登录。开户成功后会自动写入内置接口 `https://47-111-75-60.sslip.io/reading/v1` 和模型 `qwen3.7-flash`，不必再手动填写地址和模型名。
+- 设置页保留「高级：自定义 API」，原有 OpenAI 兼容接口、本机或局域网 Ollama 配置不受影响。
+- 精读遇到次数用完时，会提示并给出「去充值」入口。
+
 ## [v1.0.3-beta.3] - 2027-01-01
 
 ### Changed
@@ -16,9 +24,6 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- 新增应用内「账户与充值」：可用兑换码开户或续费，查看剩余次数，并用 `rd_` 密钥登录。开户成功后会自动写入内置接口，不必再手动填写地址和模型名。
-- 设置页保留「高级：自定义 API」，原有 OpenAI 兼容接口、本机或局域网 Ollama 配置不受影响。
-- 精读遇到次数用完时，会提示并给出「去充值」入口。
 - 新增 HarmonyOS NEXT 原生应用。界面用 ArkTS / ArkUI 重做精读、生词本和设置，功能和 1.0.2 的 Compose 客户端对齐。
 - Rust 核心增加与平台无关的 JSON 桥，以及给鸿蒙 NAPI 使用的 C ABI。Compose 客户端继续走原来的 JNI 符号。
 - 鸿蒙版把 API 密钥写入 Asset Store，生词本写在应用自己的目录。公网明文 HTTP 限制、生词本损坏保护和原子写入仍由 Rust 核心执行。

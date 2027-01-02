@@ -20,8 +20,8 @@ android {
         applicationId = "com.zhenghaotian.closereading"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.0.3-beta.3"
+        versionCode = 6
+        versionName = "1.0.3-beta.4"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
