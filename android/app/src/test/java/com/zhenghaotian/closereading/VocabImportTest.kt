@@ -3,6 +3,7 @@ package com.zhenghaotian.closereading
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import java.nio.charset.Charset
 
@@ -34,5 +35,36 @@ class VocabImportTest {
 
         val gbk = "ability 能力\n".toByteArray(Charset.forName("GBK"))
         assertEquals("ability 能力\n", decodeImportedWordList(gbk))
+    }
+
+    @Test
+    fun parsesOverflowAndMalformedImportResults() {
+        val overflow = parseVocabImport(
+            """{"ok":true,"added":1,"skipped":0,"rejected":0,"overflow":2,"message":"已加入 1 个，跳过重复 0 个，无效 0 个。生词本已满，另有 2 个没有加入。"}""",
+        )
+        assertTrue(overflow.ok)
+        assertEquals(2, overflow.overflow)
+        assertTrue(overflow.message.contains("生词本已满"))
+
+        val malformed = parseVocabImport("{")
+        assertFalse(malformed.ok)
+        assertEquals("导入结果读不出来。", malformed.message)
+
+        val missingOk = parseVocabImport("""{"added":4,"message":"已加入 4 个，跳过重复 0 个，无效 0 个。"}""")
+        assertTrue(missingOk.ok)
+        assertEquals(4, missingOk.added)
+    }
+
+    @Test
+    fun decodesPlainUtf8AndRejectsOversizedFiles() {
+        assertEquals("abandon\nability\n", decodeImportedWordList("abandon\nability\n".toByteArray(Charsets.UTF_8)))
+        assertEquals("", decodeImportedWordList(ByteArray(0)))
+
+        try {
+            decodeImportedWordList(ByteArray(MAX_IMPORT_BYTES + 1))
+            fail("oversized import should be rejected")
+        } catch (error: IllegalArgumentException) {
+            assertTrue(error.message.orEmpty().contains("太大"))
+        }
     }
 }

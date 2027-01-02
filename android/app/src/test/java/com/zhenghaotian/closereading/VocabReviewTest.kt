@@ -98,6 +98,41 @@ class VocabReviewTest {
         assertEquals(1, session.firstPassRememberedCount)
     }
 
+    @Test
+    fun startCopiesTheNotebookAndDefaultShuffleKeepsEveryWord() {
+        val notebook = sampleWords("apple", "book", "cloud").toMutableList()
+        val session = VocabReviewSession.start(notebook)!!
+        notebook.clear()
+        assertEquals(3, session.totalCount)
+        assertEquals(setOf("apple", "book", "cloud"), session.openingLemmas.toSet())
+        assertEquals(3, session.remainingCount)
+        assertFalse(session.finished)
+    }
+
+    @Test
+    fun remainingCountTracksRememberedAndReturnedCards() {
+        val session = VocabReviewSession.start(sampleWords("apple", "book")) { it }!!
+        assertEquals(2, session.remainingCount)
+        session.flip()
+        session.flip()
+        assertTrue(session.flipped)
+        assertTrue(session.markRemembered())
+        assertEquals(1, session.remainingCount)
+        session.flip()
+        assertTrue(session.markNotRemembered())
+        assertEquals(1, session.remainingCount)
+        assertEquals("book", session.current?.lemma)
+        session.flip()
+        assertTrue(session.markRemembered())
+        assertTrue(session.finished)
+        assertEquals(0, session.remainingCount)
+        assertFalse(session.markRemembered())
+        assertFalse(session.markNotRemembered())
+        session.flip()
+        assertFalse(session.flipped)
+        assertNull(session.current)
+    }
+
     private fun sampleWords(vararg lemmas: String): List<VocabEntry> {
         return lemmas.map { lemma ->
             VocabEntry(

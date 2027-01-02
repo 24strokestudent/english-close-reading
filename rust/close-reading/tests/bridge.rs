@@ -34,6 +34,11 @@ fn bridge_init_lookup_and_vocab_round_trip() {
     assert_eq!(imported["added"], 1);
     assert_eq!(imported["skipped"], 1);
     assert_eq!(imported["rejected"], 1);
+
+    let empty: Value = serde_json::from_str(&bridge::import_vocab_json("")).unwrap();
+    assert_eq!(empty["ok"], true);
+    assert_eq!(empty["added"], 0);
+    assert!(empty["message"].as_str().unwrap_or("").contains("没有读到"));
 }
 
 #[test]

@@ -1,7 +1,7 @@
 use close_reading::relay::{
-    fetch_balance, migrate_legacy_relay_base_url, normalize_token, normalize_username,
-    parse_balance_body, parse_error_message, parse_redeem_body, redeem, relay_base_url,
-    DEFAULT_RELAY_BASE_URL, DEFAULT_RELAY_MODEL, LEGACY_RELAY_BASE_URL,
+    fetch_balance, migrate_legacy_relay_base_url, normalize_code, normalize_mode, normalize_token,
+    normalize_username, parse_balance_body, parse_error_message, parse_redeem_body, redeem,
+    redeem_json, relay_base_url, DEFAULT_RELAY_BASE_URL, DEFAULT_RELAY_MODEL, LEGACY_RELAY_BASE_URL,
 };
 use serde_json::Value;
 use std::io::{Read, Write};
@@ -50,8 +50,53 @@ fn rejects_bad_username_and_token() {
     assert!(normalize_username("a").is_err());
     assert!(normalize_username("hello world").is_err());
     assert_eq!(normalize_username("  读者_01  ").unwrap(), "读者_01");
+    assert_eq!(normalize_username(&"读".repeat(32)).unwrap().chars().count(), 32);
+    assert!(normalize_username(&"读".repeat(33)).is_err());
     assert!(normalize_token("sk-not-relay").is_err());
+    assert!(normalize_token("").is_err());
+    assert!(normalize_token("rd_has space").is_err());
     assert_eq!(normalize_token("  rd_abc  ").unwrap(), "rd_abc");
+}
+
+#[test]
+fn rejects_bad_redeem_code_and_mode() {
+    assert!(normalize_code("").is_err());
+    assert!(normalize_code("   ").is_err());
+    assert_eq!(normalize_code("  RDM-AAAA-BBBB-CCCC  ").unwrap(), "RDM-AAAA-BBBB-CCCC");
+    assert!(normalize_code(&"R".repeat(65)).is_err());
+    assert_eq!(normalize_mode(" register ").unwrap(), "register");
+    assert_eq!(normalize_mode("topup").unwrap(), "topup");
+    assert!(normalize_mode("login").is_err());
+}
+
+#[test]
+fn rejects_incomplete_balance_and_redeem_payloads() {
+    let missing_user = parse_balance_body(r#"{"remaining_credits":300}"#).expect_err("username");
+    assert!(missing_user.message.contains("用户名"));
+
+    let bad_json = parse_balance_body("not-json").expect_err("json");
+    assert!(bad_json.message.contains("JSON"));
+
+    let error_body = parse_balance_body(
+        r#"{"error":{"message":"密钥无效或已停用。请重新登录，或兑换新的充值卡。"}}"#,
+    )
+    .expect_err("error object");
+    assert!(error_body.message.contains("密钥无效"));
+
+    let missing_credits = parse_redeem_body(r#"{"message":"开户成功","token":"rd_test"}"#)
+        .expect_err("remaining");
+    assert!(missing_credits.message.contains("剩余次数"));
+
+    let redeem_error = parse_redeem_body(r#"{"error":{"message":"兑换码无效。"}}"#).expect_err("redeem error");
+    assert!(redeem_error.message.contains("兑换码无效"));
+}
+
+#[test]
+fn redeem_json_rejects_a_malformed_request() {
+    let raw = redeem_json("{");
+    let value: Value = serde_json::from_str(&raw).unwrap();
+    assert_eq!(value["ok"], false);
+    assert!(value["message"].as_str().unwrap_or("").contains("兑换请求"));
 }
 
 #[test]
@@ -86,6 +131,15 @@ fn migrates_legacy_sslip_relay_base_url() {
         relay_base_url(&format!("{LEGACY_RELAY_BASE_URL}/")).unwrap(),
         DEFAULT_RELAY_BASE_URL
     );
+    assert_eq!(
+        migrate_legacy_relay_base_url(DEFAULT_RELAY_BASE_URL),
+        DEFAULT_RELAY_BASE_URL
+    );
+    assert_eq!(relay_base_url("").unwrap(), DEFAULT_RELAY_BASE_URL);
+    assert_eq!(
+        relay_base_url(&format!("{DEFAULT_RELAY_BASE_URL}/chat/completions")).unwrap(),
+        DEFAULT_RELAY_BASE_URL
+    );
 }
 
 #[test]
@@ -116,6 +170,13 @@ fn unauthorized_balance_uses_server_message() {
     let err = fetch_balance("rd_bad_token", &base).expect_err("unauthorized");
     assert_eq!(err.http_status, 401);
     assert!(err.message.contains("密钥无效"));
+}
+
+#[test]
+fn register_without_a_returned_token_is_rejected() {
+    let base = spawn_mock();
+    let err = redeem("register", "reader", "RDM-NO-TOKEN", &base).expect_err("missing token");
+    assert!(err.message.contains("没有返回密钥"));
 }
 
 #[test]
@@ -181,6 +242,12 @@ fn mock_response(request: &str) -> (u16, String) {
         );
     }
     if request.starts_with("POST /v1/redeem") {
+        if request.contains("RDM-NO-TOKEN") {
+            return (
+                200,
+                r#"{"message":"开户成功","remaining_credits":300}"#.to_string(),
+            );
+        }
         if request.contains("\"mode\":\"register\"") {
             return (
                 200,
