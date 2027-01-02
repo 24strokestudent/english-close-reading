@@ -15,6 +15,7 @@
 | 平台 | 当前版本 | 签名与状态 | 直接下载 | 发布页 |
 | --- | --- | --- | --- | --- |
 | **APK（Compose 客户端）** | `v1.0.2` | 正式版，已签名，可直接安装 | [`english-close-reading-1.0.2.apk`](https://github.com/24strokestudent/english-close-reading/releases/download/v1.0.2/english-close-reading-1.0.2.apk) | [v1.0.2](https://github.com/24strokestudent/english-close-reading/releases/tag/v1.0.2) |
+| **APK（Compose 客户端，Beta）** | `v1.0.3-beta.4` | 预发布，已签名，含应用内「账户」与兑换码充值 | [`english-close-reading-release.apk`](https://github.com/24strokestudent/english-close-reading/releases/download/v1.0.3-beta.4/english-close-reading-release.apk) | [v1.0.3-beta.4](https://github.com/24strokestudent/english-close-reading/releases/tag/v1.0.3-beta.4) |
 | **HarmonyOS NEXT（HAP）** | `harmony-v1.0.2-beta.1` | 预发布，未签名 Release 包，需在 DevEco Studio 重签 | [`english-close-reading-harmony-1.0.2-unsigned.hap`](https://github.com/24strokestudent/english-close-reading/releases/download/harmony-v1.0.2-beta.1/english-close-reading-harmony-1.0.2-unsigned.hap) | [harmony-v1.0.2-beta.1](https://github.com/24strokestudent/english-close-reading/releases/tag/harmony-v1.0.2-beta.1) |
 | **iOS（IPA）** | `ios-v1.0.2-beta.1` | 预发布，未签名 Release 包，需 AltStore / SideStore / Sideloadly 自签 | [`english-close-reading-ios-1.0.2-unsigned.ipa`](https://github.com/24strokestudent/english-close-reading/releases/download/ios-v1.0.2-beta.1/english-close-reading-ios-1.0.2-unsigned.ipa) | [ios-v1.0.2-beta.1](https://github.com/24strokestudent/english-close-reading/releases/tag/ios-v1.0.2-beta.1) |
 
@@ -28,9 +29,8 @@
 - 已收入生词本的词带琥珀底线，当前点开的词用松绿高亮
 - 点词查询本地词库，大约一万二千条
 - 生词本可加入、移出，数据留在设备上
-- 在「账户」里用兑换码开户或续费，查看剩余次数；也可以粘贴已有的 `rd_` 密钥登录
-- 在设置里填写自定义接口地址、API 密钥和模型名
-- 支持本机或局域网里的 Ollama
+- 在「账户」里用 5 元 / 300 次兑换码开户或续费，查看剩余次数；也可以粘贴已有的 `rd_` 密钥登录
+- 高级用户可在设置里改用自己的 OpenAI 兼容接口，或本机 / 局域网里的 Ollama
 - 一次最多大约 10000 个字符、60 句
 - 模型必须按句子 id 返回 JSON；数量对不上会再请求一次，仍然对不上就放弃这次译文
 
@@ -122,7 +122,7 @@ export KEY_PASSWORD=...
 ./scripts/build-apk.sh release
 ```
 
-签名成功后路径是 `android/app/build/outputs/apk/release/app-release.apk`。正式包 `debuggable` 为 false，版本为 `1.0.2`（`versionCode` 4）。
+签名成功后路径是 `android/app/build/outputs/apk/release/app-release.apk`。正式包 `debuggable` 为 false，版本为 `1.0.3-beta.4`（`versionCode` 6）。
 
 GitHub Actions 发布时读取这些 Secrets：`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。工作流会把 `KEYSTORE_BASE64` 解码成临时 keystore 再签名。标签名含 `beta` 时，Release 会标成预发布。
 
@@ -142,14 +142,12 @@ export COMMANDLINE_TOOL_DIR=/path/to/command-line-tools
 
 ## 配置模型
 
-日常使用可以打开「账户」，用兑换码开户或续费。每张 5 元充值卡含 300 次。开户成功后，应用会保存 `rd_` 密钥，并使用内置接口：
+日常使用打开「账户」，在应用内注册、兑换充值卡或续费。每张 5 元充值卡含 300 次。开户成功后，应用会保存 `rd_` 密钥，并使用内置接口：
 
 ```text
 接口地址  https://47-111-75-60.sslip.io/reading/v1
 模型名    qwen3.7-flash
 ```
-
-也可以打开网页兑换：https://47-111-75-60.sslip.io/reading/redeem
 
 高级用户仍可在「设置」里打开「使用自己的接口」，填写：
 
