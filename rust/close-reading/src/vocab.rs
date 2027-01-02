@@ -7,7 +7,8 @@ use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-const MAX_ENTRIES: usize = 300;
+/// Enough for a full exam word list. Shared by every client that stores vocab.json.
+pub const MAX_ENTRIES: usize = 8000;
 const CORRUPT_BACKUP: &str = "vocab.json.corrupt";
 const TEMP_NAME: &str = "vocab.json.tmp";
 

@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [v1.0.3-beta.7] - 2027-01-02
+
+### Added
+
+- Android 生词本增加「导入」。可以选设备上的文本文件，或直接粘贴词表。支持一行一个单词，也支持逗号、分号或 Tab 分隔，以及单词后面带中文意思的行。本地词库有的词会补上音标、词性、义项和例句；行里已经写了意思的，保留原来的意思。词库没有的词也会收进生词本。已经在本子里的词、以及同一份词表里的重复词会跳过，导入后说明加入、跳过和无效的数量。导入的词会出现在列表里，也可以用来抽背。
+
+### Changed
+
+- 生词本上限从 300 个提高到 8000 个，方便一次收进整份考试词表。损坏文件仍先备份，保存仍先写临时文件再替换。
+
 ## [v1.0.3-beta.6] - 2027-01-02
 
 ### Added

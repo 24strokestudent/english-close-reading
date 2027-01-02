@@ -27,6 +27,13 @@ fn bridge_init_lookup_and_vocab_round_trip() {
 
     let removed: Value = serde_json::from_str(&bridge::remove_vocab_json("like")).unwrap();
     assert!(removed.as_array().unwrap().is_empty());
+
+    let imported: Value =
+        serde_json::from_str(&bridge::import_vocab_json("abandon\nabandon\n!!!\n")).unwrap();
+    assert_eq!(imported["ok"], true);
+    assert_eq!(imported["added"], 1);
+    assert_eq!(imported["skipped"], 1);
+    assert_eq!(imported["rejected"], 1);
 }
 
 #[test]

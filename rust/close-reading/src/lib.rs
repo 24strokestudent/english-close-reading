@@ -11,6 +11,7 @@ pub mod settings;
 pub mod splitter;
 pub mod tokenize;
 pub mod vocab;
+pub mod vocab_import;
 
 #[cfg(feature = "android")]
 mod android_jni;
