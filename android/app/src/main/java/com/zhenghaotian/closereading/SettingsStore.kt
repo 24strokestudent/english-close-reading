@@ -15,24 +15,35 @@ class SettingsStore(context: Context) {
 
     fun load(): AppSettings {
         migratePlaintextKeyIfNeeded()
+        val baseUrl = prefs.getString("ai_base_url", "") ?: ""
+        val apiKey = readSecret(ENC_KEY)
+        val model = prefs.getString("ai_model", "") ?: ""
+        val storedMode = prefs.getString("api_mode", null)
+        val customConfigured = baseUrl.isNotBlank() || model.isNotBlank() || apiKey.isNotBlank()
         return AppSettings(
-            aiBaseUrl = prefs.getString("ai_base_url", "") ?: "",
-            aiApiKey = readApiKey(),
-            aiModel = prefs.getString("ai_model", "") ?: "",
+            aiBaseUrl = baseUrl,
+            aiApiKey = apiKey,
+            aiModel = model,
             aiTimeout = prefs.getFloat("ai_timeout", 90f).toDouble(),
             aiMock = prefs.getBoolean("ai_mock", false),
             dictOnlineEnabled = prefs.getBoolean("dict_online_enabled", false),
+            apiMode = storedMode ?: if (customConfigured) API_MODE_CUSTOM else API_MODE_RELAY,
+            relayUsername = prefs.getString("relay_username", "") ?: "",
+            relayToken = readSecret(RELAY_ENC_KEY),
         )
     }
 
     fun save(settings: AppSettings) {
-        writeApiKey(settings.aiApiKey.trim())
+        writeSecret(ENC_KEY, settings.aiApiKey.trim())
+        writeSecret(RELAY_ENC_KEY, settings.relayToken.trim())
         prefs.edit()
             .putString("ai_base_url", settings.aiBaseUrl.trim())
             .putString("ai_model", settings.aiModel.trim())
             .putFloat("ai_timeout", settings.aiTimeout.toFloat())
             .putBoolean("ai_mock", settings.aiMock)
             .putBoolean("dict_online_enabled", settings.dictOnlineEnabled)
+            .putString("api_mode", if (settings.usingRelay()) API_MODE_RELAY else API_MODE_CUSTOM)
+            .putString("relay_username", settings.relayUsername.trim())
             .remove(LEGACY_KEY)
             .apply()
     }
@@ -40,13 +51,13 @@ class SettingsStore(context: Context) {
     private fun migratePlaintextKeyIfNeeded() {
         val legacy = prefs.getString(LEGACY_KEY, null) ?: return
         if (!prefs.contains(ENC_KEY)) {
-            writeApiKey(legacy)
+            writeSecret(ENC_KEY, legacy)
         }
         prefs.edit().remove(LEGACY_KEY).apply()
     }
 
-    private fun readApiKey(): String {
-        val packed = prefs.getString(ENC_KEY, null) ?: return ""
+    private fun readSecret(prefKey: String): String {
+        val packed = prefs.getString(prefKey, null) ?: return ""
         return try {
             decrypt(packed)
         } catch (_: Exception) {
@@ -54,12 +65,19 @@ class SettingsStore(context: Context) {
         }
     }
 
-    private fun writeApiKey(value: String) {
+    private fun writeSecret(prefKey: String, value: String) {
         if (value.isEmpty()) {
-            prefs.edit().remove(ENC_KEY).remove(LEGACY_KEY).apply()
+            prefs.edit().remove(prefKey).apply()
+            if (prefKey == ENC_KEY) {
+                prefs.edit().remove(LEGACY_KEY).apply()
+            }
             return
         }
-        prefs.edit().putString(ENC_KEY, encrypt(value)).remove(LEGACY_KEY).apply()
+        val editor = prefs.edit().putString(prefKey, encrypt(value))
+        if (prefKey == ENC_KEY) {
+            editor.remove(LEGACY_KEY)
+        }
+        editor.apply()
     }
 
     private fun encrypt(plain: String): String {
@@ -100,6 +118,7 @@ class SettingsStore(context: Context) {
     companion object {
         private const val LEGACY_KEY = "ai_api_key"
         private const val ENC_KEY = "ai_api_key_enc"
+        private const val RELAY_ENC_KEY = "relay_token_enc"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
         private const val KEY_ALIAS = "close-reading-settings-aes"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"

@@ -13,6 +13,8 @@ char *cr_load_vocab(void);
 char *cr_add_vocab(const char *entry_json);
 char *cr_remove_vocab(const char *lemma);
 char *cr_clear_vocab(void);
+char *cr_relay_balance(const char *token, const char *base_url);
+char *cr_relay_redeem(const char *payload_json);
 void cr_free_string(char *value);
 }
 
@@ -28,6 +30,8 @@ enum class CallKind {
     AddVocab,
     RemoveVocab,
     ClearVocab,
+    RelayBalance,
+    RelayRedeem,
 };
 
 struct AsyncCall {
@@ -95,6 +99,12 @@ void Execute(napi_env env, void *data)
             break;
         case CallKind::ClearVocab:
             call->result = TakeRustString(cr_clear_vocab());
+            break;
+        case CallKind::RelayBalance:
+            call->result = TakeRustString(cr_relay_balance(call->first.c_str(), call->second.c_str()));
+            break;
+        case CallKind::RelayRedeem:
+            call->result = TakeRustString(cr_relay_redeem(call->first.c_str()));
             break;
     }
 }
@@ -183,6 +193,14 @@ napi_value ClearVocab(napi_env env, napi_callback_info info)
 {
     return StartCall(env, info, CallKind::ClearVocab, 0);
 }
+napi_value RelayBalance(napi_env env, napi_callback_info info)
+{
+    return StartCall(env, info, CallKind::RelayBalance, 2);
+}
+napi_value RelayRedeem(napi_env env, napi_callback_info info)
+{
+    return StartCall(env, info, CallKind::RelayRedeem, 1);
+}
 
 napi_value RegisterModule(napi_env env, napi_value exports)
 {
@@ -196,6 +214,8 @@ napi_value RegisterModule(napi_env env, napi_value exports)
         {"addVocab", nullptr, AddVocab, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"removeVocab", nullptr, RemoveVocab, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"clearVocab", nullptr, ClearVocab, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"relayBalance", nullptr, RelayBalance, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"relayRedeem", nullptr, RelayRedeem, nullptr, nullptr, nullptr, napi_default, nullptr},
     };
     napi_define_properties(env, exports, sizeof(desc) / sizeof(desc[0]), desc);
     return exports;

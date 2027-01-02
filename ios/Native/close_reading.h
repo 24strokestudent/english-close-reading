@@ -15,6 +15,8 @@ char *cr_load_vocab(void);
 char *cr_add_vocab(const char *entry_json);
 char *cr_remove_vocab(const char *lemma);
 char *cr_clear_vocab(void);
+char *cr_relay_balance(const char *token, const char *base_url);
+char *cr_relay_redeem(const char *payload_json);
 void cr_free_string(char *value);
 
 #ifdef __cplusplus

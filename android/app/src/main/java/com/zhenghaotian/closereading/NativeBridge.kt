@@ -14,4 +14,6 @@ object NativeBridge {
     @JvmStatic external fun addVocab(entryJson: String): String
     @JvmStatic external fun removeVocab(lemma: String): String
     @JvmStatic external fun clearVocab(): String
+    @JvmStatic external fun relayBalance(token: String, baseUrl: String): String
+    @JvmStatic external fun relayRedeem(payloadJson: String): String
 }

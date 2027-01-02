@@ -9,17 +9,23 @@ import {
   TokenSpan,
   VocabEntry,
   VocabLoad,
+  API_MODE_CUSTOM,
+  API_MODE_RELAY,
+  RelayBalance,
   cleartextProblem,
   initSucceeded,
   parseCloseRead,
   parseLookup,
   parseReadiness,
+  parseRelayBalance,
   parseVocabState,
   payloadFailed,
+  quotaExhausted,
   sameWord,
   tokenMatchesVocab,
   vocabToJson
 } from '../model/Types';
+import { AccountPane } from './AccountPane';
 import {
   addVocab,
   clearVocab,
@@ -28,6 +34,7 @@ import {
   loadVocab,
   lookupWord,
   readiness,
+  relayBalance,
   removeVocab,
   sampleArticle
 } from '../model/NativeClient';
@@ -84,9 +91,13 @@ struct Index {
   @State timeoutText: string = '90';
   @State mock: boolean = false;
   @State online: boolean = false;
+  @State customMode: boolean = false;
   @State keyVisible: boolean = false;
   @State savedHint: boolean = false;
   @State bootError: string = '';
+  @State relayBalanceState: RelayBalance = new RelayBalance();
+  @State accountBusy: boolean = false;
+  @State quotaPrompt: boolean = false;
   private abilityContext: common.UIAbilityContext | null = null;
 
   aboutToAppear(): void {
@@ -100,6 +111,7 @@ struct Index {
       const loaded = await loadSettings(context);
       this.settings = loaded;
       this.syncSettingsFields(loaded);
+      await this.refreshRelayBalance();
       const initRaw = await initCore(context.filesDir);
       if (!initSucceeded(initRaw)) {
         this.bootError = '本机词库没有打开。';
@@ -119,6 +131,37 @@ struct Index {
     this.timeoutText = `${settings.aiTimeout}`;
     this.mock = settings.aiMock;
     this.online = settings.dictOnlineEnabled;
+    this.customMode = !settings.usingRelay();
+  }
+
+  private async persistSettings(next: AppSettings): Promise<void> {
+    if (this.abilityContext === null) {
+      this.showBanner(false, '设置还没有准备好。');
+      return;
+    }
+    await saveSettings(this.abilityContext, next);
+    this.settings = next;
+    this.syncSettingsFields(next);
+    await this.refreshStatus();
+  }
+
+  private async refreshRelayBalance(): Promise<void> {
+    if (!this.settings.usingRelay() || this.settings.relayToken.length === 0) {
+      this.relayBalanceState = new RelayBalance();
+      await this.refreshStatus();
+      return;
+    }
+    const parsed = parseRelayBalance(await relayBalance(this.settings.relayToken, 'https://47-111-75-60.sslip.io/reading/v1'));
+    if (parsed.ok) {
+      this.relayBalanceState = parsed;
+      if (parsed.username.length > 0 && parsed.username !== this.settings.relayUsername) {
+        const next = this.settings;
+        next.relayUsername = parsed.username;
+        await this.persistSettings(next);
+        return;
+      }
+    }
+    await this.refreshStatus();
   }
 
   private async reloadVocab(): Promise<void> {
@@ -141,6 +184,10 @@ struct Index {
     const ready = parseReadiness(await readiness(this.settings.toJson()));
     if (ready.aiMock) {
       this.status = '本地演练模式';
+    } else if (this.settings.usingRelay() && this.relayBalanceState.ok) {
+      this.status = `剩余 ${this.relayBalanceState.remainingCredits} 次`;
+    } else if (ready.aiReady && this.settings.usingRelay()) {
+      this.status = '内置账户已登录';
     } else if (ready.aiReady) {
       this.status = `模型已配置：${ready.model.length > 0 ? ready.model : '已填写'}`;
     } else {
@@ -165,7 +212,7 @@ struct Index {
   }
 
   private statusBackground(): string {
-    if (this.status.startsWith('模型已配置：')) {
+    if (this.status.startsWith('模型已配置：') || this.status.startsWith('剩余 ') || this.status === '内置账户已登录') {
       return PRIMARY_CONTAINER;
     }
     if (this.status === '本地演练模式') {
@@ -178,7 +225,7 @@ struct Index {
   }
 
   private statusForeground(): string {
-    if (this.status.startsWith('模型已配置：')) {
+    if (this.status.startsWith('模型已配置：') || this.status.startsWith('剩余 ') || this.status === '内置账户已登录') {
       return ON_PRIMARY_CONTAINER;
     }
     if (this.status === '本地演练模式') {
@@ -210,8 +257,12 @@ struct Index {
     return ON_PRIMARY_CONTAINER;
   }
 
+  private showRechargeAction(): boolean {
+    return this.quotaPrompt || this.bannerText.indexOf('剩余次数不足') >= 0 || this.bannerText.indexOf('充值') >= 0 || this.status === '模型未配置' || this.bannerText.indexOf('账户') >= 0;
+  }
+
   private showSettingsAction(): boolean {
-    return !this.bannerInfo && (this.status === '模型未配置' || this.bannerText.indexOf('设置') >= 0);
+    return !this.bannerInfo && !this.showRechargeAction() && this.bannerText.indexOf('设置') >= 0;
   }
 
   private parseTimeout(text: string): number {
@@ -234,6 +285,9 @@ struct Index {
       return `生词本 · ${this.vocab.length} 个`;
     }
     if (this.currentTab === 2) {
+      return '账户与充值';
+    }
+    if (this.currentTab === 3) {
       return '设置';
     }
     return '精读';
@@ -278,6 +332,7 @@ struct Index {
     }
     this.busy = true;
     this.bannerText = '';
+    this.quotaPrompt = false;
     try {
       const parsed = parseCloseRead(await closeRead(this.article, this.settings.toJson()));
       this.result = parsed;
@@ -287,6 +342,10 @@ struct Index {
         this.showBanner(false, parsed.message.length > 0 ? parsed.message : '精读没有完成。请看上面的说明后重试。');
       } else if (parsed.mock) {
         this.showBanner(true, parsed.message.length > 0 ? parsed.message : '当前是本地演练，译文不是模型生成的。');
+      }
+      this.quotaPrompt = !parsed.ok && quotaExhausted(parsed);
+      if ((parsed.ok && !parsed.mock) || this.quotaPrompt) {
+        await this.refreshRelayBalance();
       }
     } catch (err) {
       this.showBanner(false, '精读没有完成。请看上面的说明后重试。');
@@ -334,7 +393,7 @@ struct Index {
   }
 
   private async saveCurrentSettings(): Promise<void> {
-    const problem = cleartextProblem(this.baseUrl);
+    const problem = this.customMode ? cleartextProblem(this.baseUrl) : '';
     if (problem.length > 0) {
       this.showBanner(false, problem);
       this.savedHint = false;
@@ -348,6 +407,9 @@ struct Index {
     next.aiTimeout = timeout;
     next.aiMock = this.mock;
     next.dictOnlineEnabled = this.online;
+    next.apiMode = this.customMode ? API_MODE_CUSTOM : API_MODE_RELAY;
+    next.relayUsername = this.settings.relayUsername;
+    next.relayToken = this.settings.relayToken;
     if (this.abilityContext === null) {
       this.showBanner(false, '设置还没有准备好。');
       return;
@@ -381,14 +443,23 @@ struct Index {
             .fontSize(14)
             .fontColor(this.bannerForeground())
             .layoutWeight(1)
-          if (this.showSettingsAction()) {
-            Text('去设置')
+          if (this.showRechargeAction() && !this.bannerInfo) {
+            Text('去充值')
               .fontSize(14)
               .fontWeight(FontWeight.Medium)
               .fontColor(this.bannerForeground())
               .padding({ left: 8, right: 4, top: 8, bottom: 8 })
               .onClick(() => {
                 this.currentTab = 2;
+              })
+          } else if (this.showSettingsAction()) {
+            Text('去设置')
+              .fontSize(14)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(this.bannerForeground())
+              .padding({ left: 8, right: 4, top: 8, bottom: 8 })
+              .onClick(() => {
+                this.currentTab = 3;
               })
           }
         }
@@ -406,8 +477,28 @@ struct Index {
           this.VocabPane()
         }.tabBar(this.TabLabel(this.vocab.length > 0 ? `生词本 ${this.vocab.length}` : '生词本', 1))
         TabContent() {
+          AccountPane({
+            settings: this.settings,
+            balance: this.relayBalanceState,
+            busy: this.accountBusy,
+            onBusy: (busy: boolean) => {
+              this.accountBusy = busy;
+            },
+            onBalance: (balance: RelayBalance) => {
+              this.relayBalanceState = balance;
+            },
+            onSettings: (next: AppSettings) => {
+              this.persistSettings(next);
+              this.quotaPrompt = false;
+            },
+            onBanner: (info: boolean, text: string) => {
+              this.showBanner(info, text);
+            }
+          })
+        }.tabBar(this.TabLabel('账户', 2))
+        TabContent() {
           this.SettingsPane()
-        }.tabBar(this.TabLabel('设置', 2))
+        }.tabBar(this.TabLabel('设置', 3))
       }
       .barMode(BarMode.Fixed)
       .barBackgroundColor(SURFACE_CONTAINER)
@@ -668,15 +759,19 @@ struct Index {
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
         .fontColor(ON_SURFACE)
-      Text('1. 贴上英语文章，或先载入示例。')
+      Text('1. 打开「账户」，用兑换码开户或登录。也可以在设置里填写自己的接口。')
         .fontSize(14)
         .fontColor(ON_SURFACE_VARIANT)
         .margin({ top: 8 })
-      Text('2. 点「开始精读」，按句查看译文和结构说明。')
+      Text('2. 贴上英语文章，或先载入示例。')
         .fontSize(14)
         .fontColor(ON_SURFACE_VARIANT)
         .margin({ top: 8 })
-      Text('3. 轻点单词查意思，需要时收进生词本。')
+      Text('3. 点「开始精读」，按句查看译文和结构说明。')
+        .fontSize(14)
+        .fontColor(ON_SURFACE_VARIANT)
+        .margin({ top: 8 })
+      Text('4. 轻点单词查意思，需要时收进生词本。')
         .fontSize(14)
         .fontColor(ON_SURFACE_VARIANT)
         .margin({ top: 8 })
@@ -937,10 +1032,60 @@ struct Index {
     Scroll() {
       Column() {
         Column() {
-          Text('模型接口配置')
+          Text('账户与充值')
             .fontSize(16)
             .fontWeight(FontWeight.Medium)
             .fontColor(ON_SURFACE)
+          Text(this.settings.usingRelay()
+            ? (this.settings.relayUsername.length > 0 ? `当前使用内置账户：${this.settings.relayUsername}` : '当前使用内置账户。还没有登录时，请先兑换充值卡。')
+            : '当前使用自定义 API。日常使用可以改回内置账户。')
+            .fontSize(14)
+            .fontColor(ON_SURFACE_VARIANT)
+            .margin({ top: 8 })
+          Button('打开账户与充值')
+            .width('100%')
+            .height(44)
+            .margin({ top: 12 })
+            .backgroundColor(PRIMARY)
+            .fontColor(ON_PRIMARY)
+            .onClick(() => {
+              this.currentTab = 2;
+            })
+        }
+        .width('100%')
+        .padding(16)
+        .margin({ top: 8 })
+        .backgroundColor(SURFACE_LOWEST)
+        .border({ width: 1, color: DIVIDER })
+        .borderRadius(16)
+        .alignItems(HorizontalAlign.Start)
+
+        Column() {
+          Text('高级：自定义 API')
+            .fontSize(16)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(ON_SURFACE)
+          Row() {
+            Column() {
+              Text('使用自己的接口')
+                .fontSize(16)
+                .fontColor(ON_SURFACE)
+              Text('打开后使用下面的地址、密钥和模型名。关掉则回到内置账户。')
+                .fontSize(12)
+                .fontColor(ON_SURFACE_VARIANT)
+                .margin({ top: 2 })
+            }
+            .layoutWeight(1)
+            .alignItems(HorizontalAlign.Start)
+            .padding({ right: 12 })
+            Toggle({ type: ToggleType.Switch, isOn: this.customMode })
+              .selectedColor(PRIMARY)
+              .onChange((isOn: boolean) => {
+                this.customMode = isOn;
+              })
+          }
+          .width('100%')
+          .margin({ top: 12 })
           Text('接口地址')
             .fontSize(12)
             .fontColor(ON_SURFACE_VARIANT)

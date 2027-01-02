@@ -46,6 +46,18 @@ enum NativeCore {
         take(cr_clear_vocab())
     }
 
+    static func relayBalance(token: String, baseUrl: String) -> String {
+        token.withCString { tokenPtr in
+            baseUrl.withCString { urlPtr in
+                take(cr_relay_balance(tokenPtr, urlPtr))
+            }
+        }
+    }
+
+    static func relayRedeem(payloadJSON: String) -> String {
+        payloadJSON.withCString { take(cr_relay_redeem($0)) }
+    }
+
     private static func take(_ pointer: UnsafeMutablePointer<CChar>?) -> String {
         guard let pointer else {
             return "{\"ok\":false,\"message\":\"原生核心没有返回结果。\"}"

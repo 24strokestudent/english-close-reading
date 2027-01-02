@@ -6,6 +6,7 @@ struct SettingsScreen: View {
     var status: String
     var onSave: (AppSettings) -> Bool
     var saveError: String
+    var onOpenAccount: () -> Void
 
     @State private var baseUrl = ""
     @State private var apiKey = ""
@@ -13,6 +14,7 @@ struct SettingsScreen: View {
     @State private var timeout = "90"
     @State private var mock = false
     @State private var online = false
+    @State private var customMode = false
     @State private var keyVisible = false
     @State private var saved = false
     @FocusState private var focusedField: Field?
@@ -24,9 +26,33 @@ struct SettingsScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("模型接口配置")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("账户与充值")
                         .font(.system(size: 16, weight: .medium))
+                    Text(settings.usingRelay
+                         ? (settings.relayUsername.isEmpty ? "当前使用内置账户。还没有登录时，请先兑换充值卡。" : "当前使用内置账户：\(settings.relayUsername)")
+                         : "当前使用自定义 API。日常使用可以改回内置账户。")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Palette.onSurfaceVariant)
+                    Button("打开账户与充值", action: onOpenAccount)
+                        .buttonStyle(FullWidthPrimaryButtonStyle())
+                }
+                .padding(16)
+                .background(Palette.card)
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.divider, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("高级：自定义 API")
+                        .font(.system(size: 16, weight: .medium))
+                    Toggle(isOn: $customMode) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("使用自己的接口")
+                            Text("打开后使用下面的地址、密钥和模型名。关掉则回到内置账户。")
+                                .font(.system(size: 12))
+                                .foregroundStyle(Palette.onSurfaceVariant)
+                        }
+                    }
                     field("接口地址", text: $baseUrl, placeholder: "https://api.openai.com/v1", field: .url)
                     HStack {
                         Group {
@@ -91,6 +117,9 @@ struct SettingsScreen: View {
                     next.aiTimeout = Double(timeout) ?? 90
                     next.aiMock = mock
                     next.dictOnlineEnabled = online
+                    next.apiMode = customMode ? RelayDefaults.modeCustom : RelayDefaults.modeRelay
+                    next.relayUsername = settings.relayUsername
+                    next.relayToken = settings.relayToken
                     saved = onSave(next)
                 }
                 .buttonStyle(FullWidthPrimaryButtonStyle())
@@ -160,5 +189,6 @@ struct SettingsScreen: View {
         timeout = String(Int(settings.aiTimeout))
         mock = settings.aiMock
         online = settings.dictOnlineEnabled
+        customMode = !settings.usingRelay
     }
 }

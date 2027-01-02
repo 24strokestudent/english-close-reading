@@ -5,6 +5,7 @@ pub mod ai;
 pub mod bridge;
 pub mod dictionary;
 pub mod lemmatizer;
+pub mod relay;
 pub mod session;
 pub mod settings;
 pub mod splitter;

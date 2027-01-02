@@ -18,6 +18,7 @@ struct ReadScreen: View {
     var onRead: () -> Void
     var onWord: (String) -> Void
     var onOpenSettings: () -> Void
+    var onOpenAccount: () -> Void
     var activeWord: String
 
     private var readingMode: Bool { hasResult && result.ok && !editing }
@@ -30,8 +31,9 @@ struct ReadScreen: View {
                         text: bannerText,
                         info: bannerInfo,
                         mock: result.mock || bannerText.contains("演练"),
-                        showSettings: !bannerInfo && (status == "模型未配置" || bannerText.contains("设置")),
-                        onSettings: onOpenSettings
+                        showSettings: !bannerInfo && (status == "模型未配置" || bannerText.contains("设置") || bannerText.contains("充值") || bannerText.contains("剩余次数不足") || bannerText.contains("账户")),
+                        settingsLabel: (bannerText.contains("充值") || bannerText.contains("剩余次数不足") || status == "模型未配置" || bannerText.contains("账户")) ? "去充值" : "去设置",
+                        onSettings: (bannerText.contains("充值") || bannerText.contains("剩余次数不足") || status == "模型未配置" || bannerText.contains("账户")) ? onOpenAccount : onOpenSettings
                     )
                 }
                 if readingMode {
@@ -172,9 +174,10 @@ struct ReadScreen: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("怎么用")
                 .font(.system(size: 16, weight: .medium))
-            Text("1. 贴上英语文章，或先载入示例。")
-            Text("2. 点「开始精读」，按句查看译文和结构说明。")
-            Text("3. 轻点单词查意思，需要时收进生词本。")
+            Text("1. 打开「账户」，用兑换码开户或登录。也可以在设置里填写自己的接口。")
+            Text("2. 贴上英语文章，或先载入示例。")
+            Text("3. 点「开始精读」，按句查看译文和结构说明。")
+            Text("4. 轻点单词查意思，需要时收进生词本。")
         }
         .font(.system(size: 14))
         .foregroundStyle(Palette.onSurfaceVariant)

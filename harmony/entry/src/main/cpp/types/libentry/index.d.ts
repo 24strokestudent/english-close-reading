@@ -7,3 +7,5 @@ export const loadVocab: () => Promise<string>;
 export const addVocab: (entryJson: string) => Promise<string>;
 export const removeVocab: (lemma: string) => Promise<string>;
 export const clearVocab: () => Promise<string>;
+export const relayBalance: (token: string, baseUrl: string) => Promise<string>;
+export const relayRedeem: (payloadJson: string) => Promise<string>;

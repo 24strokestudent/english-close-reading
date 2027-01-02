@@ -23,20 +23,23 @@ struct CloseReadResult: Codable {
     var mock: Bool
     var sentenceCount: Int
     var paragraphs: [PackedParagraph]
+    var errorCode: String
 
     enum CodingKeys: String, CodingKey {
         case ok, message, mock, paragraphs
         case sentenceCount = "sentence_count"
+        case errorCode = "error_code"
     }
 
-    static let empty = CloseReadResult(ok: false, message: "", mock: false, sentenceCount: 0, paragraphs: [])
+    static let empty = CloseReadResult(ok: false, message: "", mock: false, sentenceCount: 0, paragraphs: [], errorCode: "")
 
-    init(ok: Bool, message: String, mock: Bool, sentenceCount: Int, paragraphs: [PackedParagraph]) {
+    init(ok: Bool, message: String, mock: Bool, sentenceCount: Int, paragraphs: [PackedParagraph], errorCode: String = "") {
         self.ok = ok
         self.message = message
         self.mock = mock
         self.sentenceCount = sentenceCount
         self.paragraphs = paragraphs
+        self.errorCode = errorCode
     }
 
     init(from decoder: Decoder) throws {
@@ -46,6 +49,11 @@ struct CloseReadResult: Codable {
         mock = try container.decodeIfPresent(Bool.self, forKey: .mock) ?? false
         sentenceCount = try container.decodeIfPresent(Int.self, forKey: .sentenceCount) ?? 0
         paragraphs = try container.decodeIfPresent([PackedParagraph].self, forKey: .paragraphs) ?? []
+        errorCode = try container.decodeIfPresent(String.self, forKey: .errorCode) ?? ""
+    }
+
+    var quotaExhausted: Bool {
+        errorCode == "quota_exhausted" || message.contains("剩余次数不足")
     }
 }
 
@@ -171,6 +179,31 @@ struct VocabLoad: Codable {
     }
 }
 
+enum RelayDefaults {
+    static let baseUrl = "https://47-111-75-60.sslip.io/reading/v1"
+    static let model = "qwen3.7-flash"
+    static let redeemPage = "https://47-111-75-60.sslip.io/reading/redeem"
+    static let modeRelay = "relay"
+    static let modeCustom = "custom"
+}
+
+struct RelayBalance {
+    var ok: Bool
+    var username: String
+    var remainingCredits: Int
+    var usedCredits: Int
+    var totalCredits: Int
+    var enabled: Bool
+    var message: String
+}
+
+struct RelayRedeem {
+    var ok: Bool
+    var message: String
+    var remainingCredits: Int
+    var token: String
+}
+
 struct AppSettings: Equatable {
     var aiBaseUrl: String = ""
     var aiApiKey: String = ""
@@ -178,12 +211,17 @@ struct AppSettings: Equatable {
     var aiTimeout: Double = 90
     var aiMock: Bool = false
     var dictOnlineEnabled: Bool = false
+    var apiMode: String = RelayDefaults.modeRelay
+    var relayUsername: String = ""
+    var relayToken: String = ""
+
+    var usingRelay: Bool { apiMode != RelayDefaults.modeCustom }
 
     func jsonString() -> String {
         let payload: [String: Any] = [
-            "ai_base_url": aiBaseUrl,
-            "ai_api_key": aiApiKey,
-            "ai_model": aiModel,
+            "ai_base_url": usingRelay ? RelayDefaults.baseUrl : aiBaseUrl,
+            "ai_api_key": usingRelay ? relayToken : aiApiKey,
+            "ai_model": usingRelay ? RelayDefaults.model : aiModel,
             "ai_timeout": aiTimeout,
             "ai_mock": aiMock,
             "dict_online_enabled": dictOnlineEnabled
@@ -208,7 +246,45 @@ enum JSONCodec {
     static let encoder = JSONEncoder()
 
     static func closeRead(_ raw: String) -> CloseReadResult {
-        decode(raw, as: CloseReadResult.self) ?? CloseReadResult(ok: false, message: "精读结果读不出来。", mock: false, sentenceCount: 0, paragraphs: [])
+        decode(raw, as: CloseReadResult.self) ?? CloseReadResult(ok: false, message: "精读结果读不出来。", mock: false, sentenceCount: 0, paragraphs: [], errorCode: "")
+    }
+
+    static func relayBalance(_ raw: String) -> RelayBalance {
+        struct Payload: Codable {
+            var ok: Bool?
+            var username: String?
+            var remaining_credits: Int?
+            var used_credits: Int?
+            var total_credits: Int?
+            var enabled: Bool?
+            var message: String?
+        }
+        let payload = decode(raw, as: Payload.self)
+        return RelayBalance(
+            ok: payload?.ok ?? false,
+            username: payload?.username ?? "",
+            remainingCredits: payload?.remaining_credits ?? 0,
+            usedCredits: payload?.used_credits ?? 0,
+            totalCredits: payload?.total_credits ?? 0,
+            enabled: payload?.enabled ?? true,
+            message: payload?.message ?? "余额结果读不出来。"
+        )
+    }
+
+    static func relayRedeem(_ raw: String) -> RelayRedeem {
+        struct Payload: Codable {
+            var ok: Bool?
+            var message: String?
+            var remaining_credits: Int?
+            var token: String?
+        }
+        let payload = decode(raw, as: Payload.self)
+        return RelayRedeem(
+            ok: payload?.ok ?? false,
+            message: payload?.message ?? "兑换结果读不出来。",
+            remainingCredits: payload?.remaining_credits ?? 0,
+            token: payload?.token ?? ""
+        )
     }
 
     static func lookup(_ raw: String) -> LookupResult {

@@ -35,3 +35,11 @@ export async function removeVocab(lemma: string): Promise<string> {
 export async function clearVocab(): Promise<string> {
   return await native.clearVocab();
 }
+
+export async function relayBalance(token: string, baseUrl: string): Promise<string> {
+  return await native.relayBalance(token, baseUrl);
+}
+
+export async function relayRedeem(payloadJson: string): Promise<string> {
+  return await native.relayRedeem(payloadJson);
+}

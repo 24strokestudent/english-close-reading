@@ -21,6 +21,32 @@ export class CloseReadResult {
   mock: boolean = false;
   sentenceCount: number = 0;
   paragraphs: PackedParagraph[] = [];
+  errorCode: string = '';
+}
+
+export const RELAY_BASE_URL: string = 'https://47-111-75-60.sslip.io/reading/v1';
+export const RELAY_MODEL: string = 'qwen3.7-flash';
+export const RELAY_REDEEM_PAGE: string = 'https://47-111-75-60.sslip.io/reading/redeem';
+export const API_MODE_RELAY: string = 'relay';
+export const API_MODE_CUSTOM: string = 'custom';
+
+export class RelayBalance {
+  ok: boolean = false;
+  username: string = '';
+  remainingCredits: number = 0;
+  usedCredits: number = 0;
+  totalCredits: number = 0;
+  enabled: boolean = true;
+  message: string = '';
+  errorCode: string = '';
+}
+
+export class RelayRedeem {
+  ok: boolean = false;
+  message: string = '';
+  remainingCredits: number = 0;
+  token: string = '';
+  errorCode: string = '';
 }
 
 export class LookupResult {
@@ -60,12 +86,19 @@ export class AppSettings {
   aiTimeout: number = 90;
   aiMock: boolean = false;
   dictOnlineEnabled: boolean = false;
+  apiMode: string = API_MODE_RELAY;
+  relayUsername: string = '';
+  relayToken: string = '';
+
+  usingRelay(): boolean {
+    return this.apiMode !== API_MODE_CUSTOM;
+  }
 
   toJson(): string {
     return JSON.stringify({
-      ai_base_url: this.aiBaseUrl,
-      ai_api_key: this.aiApiKey,
-      ai_model: this.aiModel,
+      ai_base_url: this.usingRelay() ? RELAY_BASE_URL : this.aiBaseUrl,
+      ai_api_key: this.usingRelay() ? this.relayToken : this.aiApiKey,
+      ai_model: this.usingRelay() ? RELAY_MODEL : this.aiModel,
       ai_timeout: this.aiTimeout,
       ai_mock: this.aiMock,
       dict_online_enabled: this.dictOnlineEnabled
@@ -103,6 +136,26 @@ interface CloseReadJson {
   mock?: boolean;
   sentence_count?: number;
   paragraphs?: ParagraphJson[];
+  error_code?: string;
+}
+
+interface RelayBalanceJson {
+  ok?: boolean;
+  username?: string;
+  remaining_credits?: number;
+  used_credits?: number;
+  total_credits?: number;
+  enabled?: boolean;
+  message?: string;
+  error_code?: string;
+}
+
+interface RelayRedeemJson {
+  ok?: boolean;
+  message?: string;
+  remaining_credits?: number;
+  token?: string;
+  error_code?: string;
 }
 
 interface LookupJson {
@@ -182,6 +235,7 @@ export function parseCloseRead(raw: string): CloseReadResult {
     result.message = textOrEmpty(root.message);
     result.mock = flagOrFalse(root.mock);
     result.sentenceCount = numberOrZero(root.sentence_count);
+    result.errorCode = textOrEmpty(root.error_code);
     const paragraphs = root.paragraphs;
     if (paragraphs === undefined) {
       return result;
@@ -214,6 +268,43 @@ export function parseCloseRead(raw: string): CloseReadResult {
   } catch (err) {
     result.ok = false;
     result.message = '精读结果读不出来。';
+  }
+  return result;
+}
+
+export function quotaExhausted(result: CloseReadResult): boolean {
+  return result.errorCode === 'quota_exhausted' || result.message.indexOf('剩余次数不足') >= 0;
+}
+
+export function parseRelayBalance(raw: string): RelayBalance {
+  const result = new RelayBalance();
+  try {
+    const root: RelayBalanceJson = JSON.parse(raw) as RelayBalanceJson;
+    result.ok = flagOrFalse(root.ok);
+    result.username = textOrEmpty(root.username);
+    result.remainingCredits = numberOrZero(root.remaining_credits);
+    result.usedCredits = numberOrZero(root.used_credits);
+    result.totalCredits = numberOrZero(root.total_credits);
+    result.enabled = root.enabled === undefined ? true : root.enabled === true;
+    result.message = textOrEmpty(root.message);
+    result.errorCode = textOrEmpty(root.error_code);
+  } catch (err) {
+    result.message = '余额结果读不出来。';
+  }
+  return result;
+}
+
+export function parseRelayRedeem(raw: string): RelayRedeem {
+  const result = new RelayRedeem();
+  try {
+    const root: RelayRedeemJson = JSON.parse(raw) as RelayRedeemJson;
+    result.ok = flagOrFalse(root.ok);
+    result.message = textOrEmpty(root.message);
+    result.remainingCredits = numberOrZero(root.remaining_credits);
+    result.token = textOrEmpty(root.token);
+    result.errorCode = textOrEmpty(root.error_code);
+  } catch (err) {
+    result.message = '兑换结果读不出来。';
   }
   return result;
 }

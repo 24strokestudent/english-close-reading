@@ -37,8 +37,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
@@ -110,7 +112,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-private enum class Tab { Read, Vocab, Settings }
+private enum class Tab { Read, Vocab, Account, Settings }
 
 private val NavigationBarMinHeight = 80.dp
 
@@ -138,6 +140,9 @@ fun CloseReadingApp(store: SettingsStore) {
     var tapHintVisible by remember { mutableStateOf(true) }
     var showTranslation by rememberSaveable { mutableStateOf(true) }
     var showNote by rememberSaveable { mutableStateOf(true) }
+    var relayBalance by remember { mutableStateOf<RelayBalance?>(null) }
+    var accountBusy by remember { mutableStateOf(false) }
+    var quotaPrompt by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val focusManager = LocalFocusManager.current
@@ -169,8 +174,38 @@ fun CloseReadingApp(store: SettingsStore) {
         val obj = JSONObject(raw)
         status = when {
             obj.optBoolean("ai_mock") -> "本地演练模式"
+            settings.usingRelay() && settings.relayToken.isNotBlank() && relayBalance?.ok == true ->
+                "剩余 ${relayBalance?.remainingCredits ?: 0} 次"
+            obj.optBoolean("ai_ready") && settings.usingRelay() -> "内置账户已登录"
             obj.optBoolean("ai_ready") -> "模型已配置：${obj.optString("model").ifBlank { "已填写" }}"
             else -> "模型未配置"
+        }
+    }
+
+    fun persist(next: AppSettings) {
+        settings = next
+        store.save(next)
+        refreshStatus()
+    }
+
+    fun refreshRelayBalance() {
+        if (!settings.usingRelay() || settings.relayToken.isBlank()) {
+            relayBalance = null
+            refreshStatus()
+            return
+        }
+        scope.launch {
+            val parsed = withContext(Dispatchers.IO) {
+                parseRelayBalance(NativeBridge.relayBalance(settings.relayToken, RELAY_BASE_URL))
+            }
+            if (parsed.ok) {
+                relayBalance = parsed
+                if (parsed.username.isNotBlank() && parsed.username != settings.relayUsername) {
+                    persist(settings.copy(relayUsername = parsed.username))
+                } else {
+                    refreshStatus()
+                }
+            }
         }
     }
 
@@ -187,6 +222,7 @@ fun CloseReadingApp(store: SettingsStore) {
     }
 
     LaunchedEffect(settings) { refreshStatus() }
+    LaunchedEffect(settings.relayToken, settings.apiMode) { refreshRelayBalance() }
 
     val readingMode = result?.ok == true && !editing
     val density = LocalDensity.current
@@ -203,6 +239,7 @@ fun CloseReadingApp(store: SettingsStore) {
                         text = when (tab) {
                             Tab.Read -> "精读"
                             Tab.Vocab -> "生词本 · ${vocab.size} 个"
+                            Tab.Account -> "账户与充值"
                             Tab.Settings -> "设置"
                         },
                         style = TopAppBarTitleStyle,
@@ -210,7 +247,7 @@ fun CloseReadingApp(store: SettingsStore) {
                 },
                 actions = {
                     when (tab) {
-                        Tab.Read, Tab.Settings -> StatusPill(
+                        Tab.Read, Tab.Account, Tab.Settings -> StatusPill(
                             status = status,
                             modifier = Modifier.padding(end = 12.dp),
                         )
@@ -269,6 +306,18 @@ fun CloseReadingApp(store: SettingsStore) {
                     colors = navigationColors(),
                 )
                 NavigationBarItem(
+                    selected = tab == Tab.Account,
+                    onClick = { tab = Tab.Account },
+                    icon = {
+                        Icon(
+                            if (tab == Tab.Account) Icons.Filled.AccountCircle else Icons.Outlined.AccountCircle,
+                            contentDescription = "账户与充值",
+                        )
+                    },
+                    label = { Text("账户") },
+                    colors = navigationColors(),
+                )
+                NavigationBarItem(
                     selected = tab == Tab.Settings,
                     onClick = { tab = Tab.Settings },
                     icon = {
@@ -318,16 +367,26 @@ fun CloseReadingApp(store: SettingsStore) {
                     result?.mock == true || text.contains("演练") -> BannerKind.Mock
                     else -> BannerKind.Info
                 }
-                val showSettingsAction = !info && (status == "模型未配置" || text.contains("设置"))
+                val showRechargeAction = quotaPrompt || text.contains("剩余次数不足") || text.contains("充值")
+                val showAccountAction = !info && (status == "模型未配置" || text.contains("账户") || showRechargeAction)
+                val showSettingsAction = !info && !showAccountAction && text.contains("设置")
                 Box(Modifier.padding(horizontal = ScreenHorizontal, vertical = 8.dp)) {
                     MessageBanner(
                         text = text,
                         kind = kind,
-                        actionLabel = if (showSettingsAction) "去设置" else null,
-                        onAction = if (showSettingsAction) {
-                            { tab = Tab.Settings }
-                        } else {
-                            null
+                        actionLabel = when {
+                            showRechargeAction || showAccountAction -> "去充值"
+                            showSettingsAction -> "去设置"
+                            else -> null
+                        },
+                        onAction = when {
+                            showRechargeAction || showAccountAction -> {
+                                { tab = Tab.Account }
+                            }
+                            showSettingsAction -> {
+                                { tab = Tab.Settings }
+                            }
+                            else -> null
                         },
                     )
                 }
@@ -376,6 +435,7 @@ fun CloseReadingApp(store: SettingsStore) {
                             }
                             busy = true
                             banner = null
+                            quotaPrompt = false
                             scope.launch {
                                 val parsed = withContext(Dispatchers.IO) {
                                     parseCloseRead(NativeBridge.closeRead(article, settings.toJson()))
@@ -387,7 +447,13 @@ fun CloseReadingApp(store: SettingsStore) {
                                     parsed.mock -> true to parsed.message.ifBlank { "当前是本地演练，译文不是模型生成的。" }
                                     else -> null
                                 }
+                                quotaPrompt = !parsed.ok && quotaExhausted(parsed)
                                 busy = false
+                                if (parsed.ok && !parsed.mock) {
+                                    refreshRelayBalance()
+                                } else if (quotaPrompt) {
+                                    refreshRelayBalance()
+                                }
                             }
                         },
                         onWord = { sentenceId, tokenIndex, token ->
@@ -408,18 +474,29 @@ fun CloseReadingApp(store: SettingsStore) {
                         onRemove = { lemma -> applyVocabPayload(NativeBridge.removeVocab(lemma)) },
                         onGoRead = { tab = Tab.Read },
                     )
+                    Tab.Account -> AccountPane(
+                        settings = settings,
+                        balance = relayBalance,
+                        busy = accountBusy,
+                        onBusy = { accountBusy = it },
+                        onBalance = { relayBalance = it },
+                        onSettings = { next ->
+                            persist(next)
+                            quotaPrompt = false
+                        },
+                        onBanner = { info, text -> banner = info to text },
+                    )
                     Tab.Settings -> SettingsPane(
                         settings = settings,
+                        onOpenAccount = { tab = Tab.Account },
                         onSave = { next ->
-                            val problem = cleartextProblem(next.aiBaseUrl)
+                            val problem = if (next.usingRelay()) null else cleartextProblem(next.aiBaseUrl)
                             if (problem != null) {
                                 banner = false to problem
                                 false
                             } else {
-                                settings = next
-                                store.save(next)
+                                persist(next)
                                 banner = true to "设置已保存。"
-                                refreshStatus()
                                 true
                             }
                         },
@@ -718,9 +795,10 @@ private fun HowToUseCard() {
     WhiteCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("怎么用", style = TitleMediumStyle, color = OnSurface)
-            Text("1. 贴上英语文章，或先载入示例。", style = BodyMediumStyle, color = OnSurfaceVariant)
-            Text("2. 点「开始精读」，按句查看译文和结构说明。", style = BodyMediumStyle, color = OnSurfaceVariant)
-            Text("3. 轻点单词查意思，需要时收进生词本。", style = BodyMediumStyle, color = OnSurfaceVariant)
+            Text("1. 打开「账户」，用兑换码开户或登录。也可以在设置里填写自己的接口。", style = BodyMediumStyle, color = OnSurfaceVariant)
+            Text("2. 贴上英语文章，或先载入示例。", style = BodyMediumStyle, color = OnSurfaceVariant)
+            Text("3. 点「开始精读」，按句查看译文和结构说明。", style = BodyMediumStyle, color = OnSurfaceVariant)
+            Text("4. 轻点单词查意思，需要时收进生词本。", style = BodyMediumStyle, color = OnSurfaceVariant)
         }
     }
 }
@@ -1051,13 +1129,14 @@ private fun VocabCard(entry: VocabEntry, onRemove: () -> Unit) {
 }
 
 @Composable
-private fun SettingsPane(settings: AppSettings, onSave: (AppSettings) -> Boolean) {
+private fun SettingsPane(settings: AppSettings, onOpenAccount: () -> Unit, onSave: (AppSettings) -> Boolean) {
     var baseUrl by remember(settings) { mutableStateOf(settings.aiBaseUrl) }
     var apiKey by remember(settings) { mutableStateOf(settings.aiApiKey) }
     var model by remember(settings) { mutableStateOf(settings.aiModel) }
     var timeout by remember(settings) { mutableStateOf(settings.aiTimeout.toInt().toString()) }
     var mock by remember(settings) { mutableStateOf(settings.aiMock) }
     var online by remember(settings) { mutableStateOf(settings.dictOnlineEnabled) }
+    var customMode by remember(settings) { mutableStateOf(!settings.usingRelay()) }
     var saved by remember { mutableIntStateOf(0) }
     var keyVisible by remember { mutableStateOf(false) }
 
@@ -1069,8 +1148,31 @@ private fun SettingsPane(settings: AppSettings, onSave: (AppSettings) -> Boolean
             .padding(horizontal = ScreenHorizontal),
     ) {
         WhiteCard {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("账户与充值", style = TitleMediumStyle, color = OnSurface)
+                Text(
+                    if (settings.usingRelay()) {
+                        if (settings.relayUsername.isNotBlank()) "当前使用内置账户：${settings.relayUsername}"
+                        else "当前使用内置账户。还没有登录时，请先兑换充值卡。"
+                    } else {
+                        "当前使用自定义 API。日常使用可以改回内置账户。"
+                    },
+                    style = BodyMediumStyle,
+                    color = OnSurfaceVariant,
+                )
+                PrimaryActionButton(text = "打开账户与充值", onClick = onOpenAccount)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        WhiteCard {
             Column {
-                Text("模型接口配置", style = TitleMediumStyle, color = OnSurface)
+                Text("高级：自定义 API", style = TitleMediumStyle, color = OnSurface)
+                SettingSwitchRow(
+                    title = "使用自己的接口",
+                    subtitle = "打开后使用下面的地址、密钥和模型名。关掉则回到内置账户。",
+                    checked = customMode,
+                    onCheckedChange = { customMode = it },
+                )
                 SettingsField(
                     value = baseUrl,
                     onValueChange = { baseUrl = it },
@@ -1143,13 +1245,14 @@ private fun SettingsPane(settings: AppSettings, onSave: (AppSettings) -> Boolean
             text = "保存设置",
             onClick = {
                 val accepted = onSave(
-                    AppSettings(
+                    settings.copy(
                         aiBaseUrl = baseUrl,
                         aiApiKey = apiKey,
                         aiModel = model,
                         aiTimeout = timeout.toDoubleOrNull() ?: 90.0,
                         aiMock = mock,
                         dictOnlineEnabled = online,
+                        apiMode = if (customMode) API_MODE_CUSTOM else API_MODE_RELAY,
                     ),
                 )
                 if (accepted) saved += 1

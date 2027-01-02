@@ -7,7 +7,14 @@ import {
   parseCloseRead,
   parseLookup,
   parseReadiness,
+  parseRelayBalance,
+  parseRelayRedeem,
   parseVocabState,
+  quotaExhausted,
+  RELAY_BASE_URL,
+  RELAY_MODEL,
+  API_MODE_CUSTOM,
+  API_MODE_RELAY,
   payloadFailed,
   sameWord,
   tokenMatchesVocab,
@@ -109,12 +116,41 @@ export default function localUnitTest() {
       expect(encoded).assertContain('"exampleZh":"喜欢慢慢读。"');
 
       const settings = new AppSettings();
+      settings.apiMode = API_MODE_CUSTOM;
       settings.aiBaseUrl = 'https://api.openai.com/v1';
       settings.aiModel = 'gpt-4o-mini';
       settings.aiMock = true;
       const json = settings.toJson();
       expect(json).assertContain('"ai_base_url":"https://api.openai.com/v1"');
       expect(json).assertContain('"ai_mock":true');
+    });
+
+    it('parses_relay_balance_and_redeem', 0, () => {
+      const balance = parseRelayBalance('{"ok":true,"username":"小明","remaining_credits":300,"used_credits":0,"total_credits":300,"enabled":true}');
+      expect(balance.ok).assertTrue();
+      expect(balance.username).assertEqual('小明');
+      expect(balance.remainingCredits).assertEqual(300);
+
+      const redeem = parseRelayRedeem('{"ok":true,"message":"开户成功","remaining_credits":300,"token":"rd_test_token"}');
+      expect(redeem.ok).assertTrue();
+      expect(redeem.token).assertEqual('rd_test_token');
+
+      const failed = parseCloseRead('{"ok":false,"error_code":"quota_exhausted","message":"剩余次数不足，请充值或更换兑换码。","mock":false,"sentence_count":0,"paragraphs":[]}');
+      expect(quotaExhausted(failed)).assertTrue();
+    });
+
+    it('relay_mode_keeps_custom_fields_but_uses_builtin_endpoint', 0, () => {
+      const settings = new AppSettings();
+      settings.apiMode = API_MODE_RELAY;
+      settings.aiBaseUrl = 'https://api.openai.com/v1';
+      settings.aiApiKey = 'sk-custom';
+      settings.aiModel = 'gpt-4o-mini';
+      settings.relayToken = 'rd_live';
+      const json = settings.toJson();
+      expect(json).assertContain(RELAY_BASE_URL);
+      expect(json).assertContain(RELAY_MODEL);
+      expect(json).assertContain('rd_live');
+      expect(json).assertContain('sk-custom').assertFalse();
     });
   });
 

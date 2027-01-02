@@ -20,6 +20,7 @@ struct ContentView: View {
     @State private var settings = AppSettings()
     @State private var confirmClear = false
     @State private var settingsError = ""
+    @State private var relayBalance: RelayBalance?
     @FocusState private var articleFocused: Bool
 
     var body: some View {
@@ -42,7 +43,8 @@ struct ContentView: View {
                     onClear: clearArticle,
                     onRead: startRead,
                     onWord: openWord,
-                    onOpenSettings: { tab = 2 },
+                    onOpenSettings: { tab = 3 },
+                    onOpenAccount: { tab = 2 },
                     activeWord: lookup == nil ? "" : lookupToken
                 )
             }
@@ -63,15 +65,32 @@ struct ContentView: View {
             .tag(1)
 
             NavigationStack {
+                AccountScreen(
+                    settings: settings,
+                    status: status,
+                    balance: relayBalance,
+                    onSettings: applyAccountSettings,
+                    onBalance: { relayBalance = $0 },
+                    onBanner: { info, text in
+                        bannerInfo = info
+                        bannerText = text
+                    }
+                )
+            }
+            .tabItem { Label("账户", systemImage: "person.crop.circle") }
+            .tag(2)
+
+            NavigationStack {
                 SettingsScreen(
                     settings: settings,
                     status: status,
                     onSave: saveSettings,
-                    saveError: settingsError
+                    saveError: settingsError,
+                    onOpenAccount: { tab = 2 }
                 )
             }
             .tabItem { Label("设置", systemImage: "gearshape") }
-            .tag(2)
+            .tag(3)
         }
         .background(Palette.background.ignoresSafeArea())
         .toolbarBackground(Palette.background, for: .tabBar)
@@ -108,16 +127,45 @@ struct ContentView: View {
         _ = NativeCore.initialize(dataDir: dataDir)
         await reloadVocab()
         refreshStatus()
+        refreshRelayBalance()
     }
 
     private func refreshStatus() {
         let ready = JSONCodec.readiness(NativeCore.readiness(settingsJSON: settings.jsonString()))
         if ready.aiMock {
             status = "本地演练模式"
+        } else if settings.usingRelay, let relayBalance, relayBalance.ok {
+            status = "剩余 \(relayBalance.remainingCredits) 次"
+        } else if ready.aiReady && settings.usingRelay {
+            status = "内置账户已登录"
         } else if ready.aiReady {
             status = "模型已配置：\(ready.model.isEmpty ? "已填写" : ready.model)"
         } else {
             status = "模型未配置"
+        }
+    }
+
+    private func refreshRelayBalance() {
+        guard settings.usingRelay, !settings.relayToken.isEmpty else {
+            relayBalance = nil
+            refreshStatus()
+            return
+        }
+        let token = settings.relayToken
+        Task.detached(priority: .userInitiated) {
+            let parsed = JSONCodec.relayBalance(NativeCore.relayBalance(token: token, baseUrl: RelayDefaults.baseUrl))
+            await MainActor.run {
+                if parsed.ok {
+                    relayBalance = parsed
+                    if !parsed.username.isEmpty && parsed.username != settings.relayUsername {
+                        var next = settings
+                        next.relayUsername = parsed.username
+                        applyAccountSettings(next)
+                        return
+                    }
+                }
+                refreshStatus()
+            }
         }
     }
 
@@ -180,6 +228,9 @@ struct ContentView: View {
                     bannerText = parsed.message.isEmpty ? "当前是本地演练，译文不是模型生成的。" : parsed.message
                 }
                 busy = false
+                if (parsed.ok && !parsed.mock) || parsed.quotaExhausted {
+                    refreshRelayBalance()
+                }
             }
         }
     }
@@ -224,8 +275,20 @@ struct ContentView: View {
         _ = await applyVocabPayload(NativeCore.clearVocab())
     }
 
+    private func applyAccountSettings(_ next: AppSettings) {
+        do {
+            try SettingsStore.save(next)
+            settings = next
+            refreshStatus()
+            refreshRelayBalance()
+        } catch {
+            bannerInfo = false
+            bannerText = "账户没有保存。密钥需要写入本机钥匙串。"
+        }
+    }
+
     private func saveSettings(_ next: AppSettings) -> Bool {
-        if let problem = CleartextGuard.problem(for: next.aiBaseUrl) {
+        if !next.usingRelay, let problem = CleartextGuard.problem(for: next.aiBaseUrl) {
             settingsError = problem
             bannerInfo = false
             bannerText = problem

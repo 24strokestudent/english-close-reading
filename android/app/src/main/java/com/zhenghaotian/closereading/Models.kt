@@ -21,6 +21,7 @@ data class CloseReadResult(
     val mock: Boolean,
     val sentenceCount: Int,
     val paragraphs: List<PackedParagraph>,
+    val errorCode: String = "",
 )
 
 data class LookupResult(
@@ -47,6 +48,12 @@ data class VocabEntry(
     val exampleZh: String,
 )
 
+const val RELAY_BASE_URL = "https://47-111-75-60.sslip.io/reading/v1"
+const val RELAY_MODEL = "qwen3.7-flash"
+const val RELAY_REDEEM_PAGE = "https://47-111-75-60.sslip.io/reading/redeem"
+const val API_MODE_RELAY = "relay"
+const val API_MODE_CUSTOM = "custom"
+
 data class AppSettings(
     val aiBaseUrl: String = "",
     val aiApiKey: String = "",
@@ -54,16 +61,46 @@ data class AppSettings(
     val aiTimeout: Double = 90.0,
     val aiMock: Boolean = false,
     val dictOnlineEnabled: Boolean = false,
+    val apiMode: String = API_MODE_RELAY,
+    val relayUsername: String = "",
+    val relayToken: String = "",
 ) {
+    fun usingRelay(): Boolean = apiMode != API_MODE_CUSTOM
+
+    fun effectiveBaseUrl(): String = if (usingRelay()) RELAY_BASE_URL else aiBaseUrl
+
+    fun effectiveApiKey(): String = if (usingRelay()) relayToken else aiApiKey
+
+    fun effectiveModel(): String = if (usingRelay()) RELAY_MODEL else aiModel
+
     fun toJson(): String = JSONObject()
-        .put("ai_base_url", aiBaseUrl)
-        .put("ai_api_key", aiApiKey)
-        .put("ai_model", aiModel)
+        .put("ai_base_url", effectiveBaseUrl())
+        .put("ai_api_key", effectiveApiKey())
+        .put("ai_model", effectiveModel())
         .put("ai_timeout", aiTimeout)
         .put("ai_mock", aiMock)
         .put("dict_online_enabled", dictOnlineEnabled)
         .toString()
 }
+
+data class RelayBalance(
+    val ok: Boolean,
+    val username: String,
+    val remainingCredits: Int,
+    val usedCredits: Int,
+    val totalCredits: Int,
+    val enabled: Boolean,
+    val message: String,
+    val errorCode: String,
+)
+
+data class RelayRedeem(
+    val ok: Boolean,
+    val message: String,
+    val remainingCredits: Int,
+    val token: String,
+    val errorCode: String,
+)
 
 fun parseCloseRead(raw: String): CloseReadResult {
     val obj = JSONObject(raw)
@@ -97,7 +134,45 @@ fun parseCloseRead(raw: String): CloseReadResult {
         mock = obj.optBoolean("mock"),
         sentenceCount = obj.optInt("sentence_count"),
         paragraphs = paragraphs,
+        errorCode = obj.optString("error_code"),
     )
+}
+
+fun parseRelayBalance(raw: String): RelayBalance {
+    return try {
+        val obj = JSONObject(raw)
+        RelayBalance(
+            ok = obj.optBoolean("ok"),
+            username = obj.optString("username"),
+            remainingCredits = obj.optInt("remaining_credits"),
+            usedCredits = obj.optInt("used_credits"),
+            totalCredits = obj.optInt("total_credits"),
+            enabled = if (obj.has("enabled")) obj.optBoolean("enabled") else true,
+            message = obj.optString("message"),
+            errorCode = obj.optString("error_code"),
+        )
+    } catch (_: Exception) {
+        RelayBalance(false, "", 0, 0, 0, false, "余额结果读不出来。", "relay_bad_response")
+    }
+}
+
+fun parseRelayRedeem(raw: String): RelayRedeem {
+    return try {
+        val obj = JSONObject(raw)
+        RelayRedeem(
+            ok = obj.optBoolean("ok"),
+            message = obj.optString("message"),
+            remainingCredits = obj.optInt("remaining_credits"),
+            token = obj.optString("token"),
+            errorCode = obj.optString("error_code"),
+        )
+    } catch (_: Exception) {
+        RelayRedeem(false, "兑换结果读不出来。", 0, "", "relay_bad_response")
+    }
+}
+
+fun quotaExhausted(result: CloseReadResult): Boolean {
+    return result.errorCode == "quota_exhausted" || result.message.contains("剩余次数不足")
 }
 
 fun parseLookup(raw: String): LookupResult {
