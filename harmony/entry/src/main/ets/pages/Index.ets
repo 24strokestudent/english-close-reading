@@ -11,6 +11,7 @@ import {
   VocabLoad,
   API_MODE_CUSTOM,
   API_MODE_RELAY,
+  RELAY_BASE_URL,
   RelayBalance,
   cleartextProblem,
   initSucceeded,
@@ -151,7 +152,7 @@ struct Index {
       await this.refreshStatus();
       return;
     }
-    const parsed = parseRelayBalance(await relayBalance(this.settings.relayToken, 'https://47-111-75-60.sslip.io/reading/v1'));
+    const parsed = parseRelayBalance(await relayBalance(this.settings.relayToken, RELAY_BASE_URL));
     if (parsed.ok) {
       this.relayBalanceState = parsed;
       if (parsed.username.length > 0 && parsed.username !== this.settings.relayUsername) {

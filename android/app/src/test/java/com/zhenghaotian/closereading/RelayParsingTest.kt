@@ -76,4 +76,22 @@ class RelayParsingTest {
         assertEquals("gpt-4o-mini", custom.effectiveModel())
         assertTrue(custom.toJson().contains("sk-custom"))
     }
+
+    @Test
+    fun migratesLegacyRelayBaseUrlWithOptionalTrailingSlash() {
+        assertEquals(RELAY_BASE_URL, migrateLegacyRelayBaseUrl(LEGACY_RELAY_BASE_URL))
+        assertEquals(RELAY_BASE_URL, migrateLegacyRelayBaseUrl("$LEGACY_RELAY_BASE_URL/"))
+        assertEquals(RELAY_BASE_URL, migrateLegacyRelayBaseUrl("  $LEGACY_RELAY_BASE_URL/  "))
+        assertEquals("https://api.openai.com/v1", migrateLegacyRelayBaseUrl("https://api.openai.com/v1"))
+
+        val custom = AppSettings(
+            aiBaseUrl = "$LEGACY_RELAY_BASE_URL/",
+            aiApiKey = "rd_saved",
+            aiModel = RELAY_MODEL,
+            apiMode = API_MODE_CUSTOM,
+        )
+        assertEquals(RELAY_BASE_URL, custom.effectiveBaseUrl())
+        assertTrue(custom.toJson().contains(RELAY_BASE_URL))
+        assertFalse(custom.toJson().contains("sslip.io"))
+    }
 }

@@ -7,9 +7,21 @@ use serde_json::{json, Value};
 use std::time::Duration;
 use url::Url;
 
-pub const DEFAULT_RELAY_BASE_URL: &str = "https://47-111-75-60.sslip.io/reading/v1";
+pub const DEFAULT_RELAY_BASE_URL: &str = "https://reading.24strokestudent.tech/reading/v1";
+pub const LEGACY_RELAY_BASE_URL: &str = "https://47-111-75-60.sslip.io/reading/v1";
 pub const DEFAULT_RELAY_MODEL: &str = "qwen3.7-flash";
-pub const RELAY_REDEEM_PAGE: &str = "https://47-111-75-60.sslip.io/reading/redeem";
+pub const RELAY_REDEEM_PAGE: &str = "https://reading.24strokestudent.tech/reading/redeem";
+
+/// Rewrite a saved beta.4 relay Base URL to the current default host.
+/// Trailing slashes and surrounding whitespace are ignored.
+pub fn migrate_legacy_relay_base_url(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.trim_end_matches('/') == LEGACY_RELAY_BASE_URL {
+        DEFAULT_RELAY_BASE_URL.to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
 
 const RELAY_TIMEOUT_SECS: u64 = 20;
 const MAX_BODY_BYTES: usize = 64_000;
@@ -196,7 +208,9 @@ pub fn normalize_mode(raw: &str) -> Result<String, RelayError> {
 }
 
 pub fn relay_base_url(raw: &str) -> Result<String, RelayError> {
-    let mut base = raw.trim().trim_end_matches('/').to_string();
+    let mut base = migrate_legacy_relay_base_url(raw)
+        .trim_end_matches('/')
+        .to_string();
     if base.is_empty() {
         base = DEFAULT_RELAY_BASE_URL.to_string();
     }

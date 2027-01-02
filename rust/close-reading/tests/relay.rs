@@ -1,6 +1,7 @@
 use close_reading::relay::{
-    fetch_balance, normalize_token, normalize_username, parse_balance_body, parse_error_message,
-    parse_redeem_body, redeem, DEFAULT_RELAY_BASE_URL, DEFAULT_RELAY_MODEL,
+    fetch_balance, migrate_legacy_relay_base_url, normalize_token, normalize_username,
+    parse_balance_body, parse_error_message, parse_redeem_body, redeem, relay_base_url,
+    DEFAULT_RELAY_BASE_URL, DEFAULT_RELAY_MODEL, LEGACY_RELAY_BASE_URL,
 };
 use serde_json::Value;
 use std::io::{Read, Write};
@@ -55,8 +56,36 @@ fn rejects_bad_username_and_token() {
 
 #[test]
 fn default_relay_constants_are_https() {
+    assert_eq!(
+        DEFAULT_RELAY_BASE_URL,
+        "https://reading.24strokestudent.tech/reading/v1"
+    );
     assert!(DEFAULT_RELAY_BASE_URL.starts_with("https://"));
     assert_eq!(DEFAULT_RELAY_MODEL, "qwen3.7-flash");
+}
+
+#[test]
+fn migrates_legacy_sslip_relay_base_url() {
+    assert_eq!(
+        migrate_legacy_relay_base_url(LEGACY_RELAY_BASE_URL),
+        DEFAULT_RELAY_BASE_URL
+    );
+    assert_eq!(
+        migrate_legacy_relay_base_url(&format!("{LEGACY_RELAY_BASE_URL}/")),
+        DEFAULT_RELAY_BASE_URL
+    );
+    assert_eq!(
+        migrate_legacy_relay_base_url(&format!("  {LEGACY_RELAY_BASE_URL}/  ")),
+        DEFAULT_RELAY_BASE_URL
+    );
+    assert_eq!(
+        migrate_legacy_relay_base_url("https://api.openai.com/v1"),
+        "https://api.openai.com/v1"
+    );
+    assert_eq!(
+        relay_base_url(&format!("{LEGACY_RELAY_BASE_URL}/")).unwrap(),
+        DEFAULT_RELAY_BASE_URL
+    );
 }
 
 #[test]

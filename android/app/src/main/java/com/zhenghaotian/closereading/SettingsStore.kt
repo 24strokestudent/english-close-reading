@@ -15,7 +15,11 @@ class SettingsStore(context: Context) {
 
     fun load(): AppSettings {
         migratePlaintextKeyIfNeeded()
-        val baseUrl = prefs.getString("ai_base_url", "") ?: ""
+        val storedBaseUrl = prefs.getString("ai_base_url", "") ?: ""
+        val baseUrl = migrateLegacyRelayBaseUrl(storedBaseUrl)
+        if (baseUrl != storedBaseUrl && storedBaseUrl.trim().trimEnd('/') == LEGACY_RELAY_BASE_URL) {
+            prefs.edit().putString("ai_base_url", baseUrl).apply()
+        }
         val apiKey = readSecret(ENC_KEY)
         val model = prefs.getString("ai_model", "") ?: ""
         val storedMode = prefs.getString("api_mode", null)

@@ -66,7 +66,9 @@ impl Default for Settings {
 
 impl Settings {
     pub fn sanitized(mut self) -> Self {
-        self.ai_base_url = self.ai_base_url.trim().trim_end_matches('/').to_string();
+        self.ai_base_url = crate::relay::migrate_legacy_relay_base_url(&self.ai_base_url)
+            .trim_end_matches('/')
+            .to_string();
         self.ai_api_key = self.ai_api_key.trim().to_string();
         if PLACEHOLDER_KEYS.contains(&self.ai_api_key.as_str()) {
             self.ai_api_key.clear();

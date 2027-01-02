@@ -24,9 +24,19 @@ export class CloseReadResult {
   errorCode: string = '';
 }
 
-export const RELAY_BASE_URL: string = 'https://47-111-75-60.sslip.io/reading/v1';
+export const RELAY_BASE_URL: string = 'https://reading.24strokestudent.tech/reading/v1';
+export const LEGACY_RELAY_BASE_URL: string = 'https://47-111-75-60.sslip.io/reading/v1';
 export const RELAY_MODEL: string = 'qwen3.7-flash';
-export const RELAY_REDEEM_PAGE: string = 'https://47-111-75-60.sslip.io/reading/redeem';
+export const RELAY_REDEEM_PAGE: string = 'https://reading.24strokestudent.tech/reading/redeem';
+
+export function migrateLegacyRelayBaseUrl(raw: string): string {
+  const trimmed = raw.trim();
+  let withoutSlash = trimmed;
+  while (withoutSlash.endsWith('/')) {
+    withoutSlash = withoutSlash.substring(0, withoutSlash.length - 1);
+  }
+  return withoutSlash === LEGACY_RELAY_BASE_URL ? RELAY_BASE_URL : trimmed;
+}
 export const API_MODE_RELAY: string = 'relay';
 export const API_MODE_CUSTOM: string = 'custom';
 
@@ -96,7 +106,7 @@ export class AppSettings {
 
   toJson(): string {
     return JSON.stringify({
-      ai_base_url: this.usingRelay() ? RELAY_BASE_URL : this.aiBaseUrl,
+      ai_base_url: this.usingRelay() ? RELAY_BASE_URL : migrateLegacyRelayBaseUrl(this.aiBaseUrl),
       ai_api_key: this.usingRelay() ? this.relayToken : this.aiApiKey,
       ai_model: this.usingRelay() ? RELAY_MODEL : this.aiModel,
       ai_timeout: this.aiTimeout,
