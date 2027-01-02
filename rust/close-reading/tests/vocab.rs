@@ -1,6 +1,6 @@
 use close_reading::vocab::{
     add_word, clear_vocab, corrupt_backup_path, load_vocab, load_vocab_state, save_vocab, vocab_path,
-    VocabEntry,
+    VocabEntry, MAX_ENTRIES,
 };
 use std::fs;
 
@@ -81,4 +81,33 @@ fn save_is_atomic_and_leaves_no_temp_file() {
     let loaded = load_vocab(dir.path());
     assert_eq!(loaded.len(), 1);
     assert_eq!(loaded[0].lemma, "still");
+}
+
+#[test]
+fn notebook_keeps_more_than_the_old_three_hundred_limit() {
+    let dir = tempfile::tempdir().unwrap();
+    let entries: Vec<VocabEntry> = (0..301).map(|index| sample(&format!("word{index}"))).collect();
+    save_vocab(dir.path(), &entries).unwrap();
+    let loaded = load_vocab(dir.path());
+    assert_eq!(loaded.len(), 301);
+    assert_eq!(loaded[0].lemma, "word0");
+    assert_eq!(loaded[300].lemma, "word300");
+}
+
+#[test]
+fn notebook_limit_is_raised_for_a_full_exam_list() {
+    assert!(MAX_ENTRIES >= 4000);
+    let dir = tempfile::tempdir().unwrap();
+    let entries: Vec<VocabEntry> = (0..MAX_ENTRIES)
+        .map(|index| sample(&format!("limit{index}")))
+        .collect();
+    save_vocab(dir.path(), &entries).unwrap();
+    assert_eq!(load_vocab(dir.path()).len(), MAX_ENTRIES);
+
+    let mut overflow = entries.clone();
+    overflow.push(sample("extra"));
+    save_vocab(dir.path(), &overflow).unwrap();
+    let loaded = load_vocab(dir.path());
+    assert_eq!(loaded.len(), MAX_ENTRIES);
+    assert!(!loaded.iter().any(|item| item.lemma == "extra"));
 }

@@ -88,6 +88,13 @@ pub fn clear_vocab_json() -> String {
     }
 }
 
+pub fn import_vocab_json(text: &str) -> String {
+    match crate::vocab_import::import_words(&data_dir(), text, embedded_dictionary()) {
+        Ok(report) => serde_json::to_string(&report).unwrap_or_else(|_| json_error("生词本没有更新。")),
+        Err(message) => json_error(&message),
+    }
+}
+
 pub fn relay_balance_json(token: &str, base_url: &str) -> String {
     crate::relay::fetch_balance_json(token, base_url)
 }

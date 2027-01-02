@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -93,6 +95,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -108,6 +111,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -137,6 +143,9 @@ fun CloseReadingApp(store: SettingsStore) {
     var status by remember { mutableStateOf("正在读取本机词库…") }
     var editing by remember { mutableStateOf(true) }
     var confirmClearVocab by remember { mutableStateOf(false) }
+    var showVocabImport by remember { mutableStateOf(false) }
+    var vocabImportText by rememberSaveable { mutableStateOf("") }
+    var vocabImportBusy by remember { mutableStateOf(false) }
     var reviewSession by remember { mutableStateOf<VocabReviewSession?>(null) }
     var reviewTick by remember { mutableIntStateOf(0) }
     var activeWord by remember { mutableStateOf<ActiveWord?>(null) }
@@ -148,8 +157,28 @@ fun CloseReadingApp(store: SettingsStore) {
     var quotaPrompt by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val importSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val context = LocalContext.current
+    val pickWordList = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val decoded = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        decodeImportedWordList(stream.readBytes())
+                    } ?: throw IllegalArgumentException("这个文件读不出来。")
+                }
+            }
+            decoded.onSuccess { text ->
+                vocabImportText = text
+                banner = true to "已载入文件，确认后点「导入」。"
+            }.onFailure { error ->
+                banner = false to (error.message ?: "这个文件读不出来。")
+            }
+        }
+    }
 
     fun reloadVocab() {
         vocabState = parseVocabState(NativeBridge.loadVocab())
@@ -281,12 +310,18 @@ fun CloseReadingApp(store: SettingsStore) {
                                 onClick = { reviewSession = null },
                                 modifier = Modifier.defaultMinSize(minHeight = TouchTarget),
                             ) { Text("返回", style = LabelLargeStyle, color = Primary) }
-                        } else if (vocab.isNotEmpty()) {
-                            IconButton(
-                                onClick = { confirmClearVocab = true },
-                                modifier = Modifier.size(TouchTarget),
-                            ) {
-                                Icon(Icons.Outlined.Delete, contentDescription = "清空生词本")
+                        } else {
+                            TextButton(
+                                onClick = { showVocabImport = true },
+                                modifier = Modifier.defaultMinSize(minHeight = TouchTarget),
+                            ) { Text("导入", style = LabelLargeStyle, color = Primary) }
+                            if (vocab.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { confirmClearVocab = true },
+                                    modifier = Modifier.size(TouchTarget),
+                                ) {
+                                    Icon(Icons.Outlined.Delete, contentDescription = "清空生词本")
+                                }
                             }
                         }
                     }
@@ -526,6 +561,7 @@ fun CloseReadingApp(store: SettingsStore) {
                                 onRemove = { lemma -> applyVocabPayload(NativeBridge.removeVocab(lemma)) },
                                 onGoRead = { tab = Tab.Read },
                                 onReview = { startVocabReview() },
+                                onImport = { showVocabImport = true },
                             )
                         }
                     }
@@ -574,6 +610,47 @@ fun CloseReadingApp(store: SettingsStore) {
             },
             dismissButton = { TextButton(onClick = { confirmClearVocab = false }) { Text("取消") } },
         )
+    }
+
+    if (showVocabImport) {
+        ModalBottomSheet(
+            onDismissRequest = { if (!vocabImportBusy) showVocabImport = false },
+            sheetState = importSheetState,
+            containerColor = SurfaceContainerLowest,
+            scrimColor = Scrim.copy(alpha = 0.32f),
+            shape = RoundedCornerShape(topStart = RadiusXl, topEnd = RadiusXl),
+        ) {
+            VocabImportSheet(
+                text = vocabImportText,
+                busy = vocabImportBusy,
+                onText = { vocabImportText = it },
+                onPickFile = {
+                    pickWordList.launch(arrayOf("text/plain", "text/*", "application/octet-stream", "*/*"))
+                },
+                onImport = {
+                    if (vocabImportText.isBlank()) {
+                        banner = false to "请先选择文本文件，或粘贴词表。"
+                        return@VocabImportSheet
+                    }
+                    vocabImportBusy = true
+                    scope.launch {
+                        val parsed = withContext(Dispatchers.IO) {
+                            parseVocabImport(NativeBridge.importVocab(vocabImportText))
+                        }
+                        vocabImportBusy = false
+                        if (parsed.ok) {
+                            reloadVocab()
+                            showVocabImport = false
+                            vocabImportText = ""
+                            banner = true to parsed.message.ifBlank { "导入完成。" }
+                        } else {
+                            banner = false to parsed.message.ifBlank { "生词本没有更新。" }
+                        }
+                    }
+                },
+                onCancel = { if (!vocabImportBusy) showVocabImport = false },
+            )
+        }
     }
 
     lookup?.let { data ->
@@ -1088,53 +1165,131 @@ private fun VocabPane(
     onRemove: (String) -> Unit,
     onGoRead: () -> Unit,
     onReview: () -> Unit,
+    onImport: () -> Unit,
 ) {
-    Column(
+    LazyColumn(
         Modifier
             .fillMaxSize()
             .clipToBounds()
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = ScreenHorizontal),
     ) {
-        Text("生词本保存在这台设备上。清除应用数据后会消失。", color = OnSurfaceVariant, style = BodyMediumStyle)
-        if (warning.isNotBlank()) {
+        item {
+            Text("生词本保存在这台设备上。清除应用数据后会消失。", color = OnSurfaceVariant, style = BodyMediumStyle)
+            if (warning.isNotBlank()) {
+                Spacer(Modifier.height(12.dp))
+                MessageBanner(text = warning, kind = BannerKind.Warning)
+            }
             Spacer(Modifier.height(12.dp))
-            MessageBanner(text = warning, kind = BannerKind.Warning)
-        }
-        Spacer(Modifier.height(12.dp))
-        PrimaryActionButton(text = "抽背", onClick = onReview)
-        Spacer(Modifier.height(12.dp))
-        if (vocab.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 48.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(
+                PrimaryActionButton(text = "抽背", onClick = onReview)
+                OutlinedActionButton(text = "导入", onClick = onImport)
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+        if (vocab.isEmpty()) {
+            item {
+                Column(
                     modifier = Modifier
-                        .size(72.dp)
-                        .background(SurfaceContainer, CircleShape),
-                    contentAlignment = Alignment.Center,
+                        .fillMaxWidth()
+                        .padding(top = 48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(Icons.Outlined.Book, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(32.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .background(SurfaceContainer, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Outlined.Book, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(32.dp))
+                    }
+                    Text("还没有生词", style = TitleMediumStyle, color = OnSurface, modifier = Modifier.padding(top = 16.dp))
+                    Text(
+                        "读文章时点开单词，再点「加入生词本」，或点「导入」收进一整份词表。",
+                        style = BodyMediumStyle,
+                        color = OnSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp, start = 24.dp, end = 24.dp),
+                    )
+                    Row(
+                        modifier = Modifier.padding(top = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        TonalActionButton(text = "去精读", onClick = onGoRead)
+                        OutlinedActionButton(text = "导入", onClick = onImport)
+                    }
                 }
-                Text("还没有生词", style = TitleMediumStyle, color = OnSurface, modifier = Modifier.padding(top = 16.dp))
-                Text(
-                    "读文章时点开单词，再点「加入生词本」，收进来的词会出现在这里。",
-                    style = BodyMediumStyle,
-                    color = OnSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp, start = 24.dp, end = 24.dp),
-                )
-                TonalActionButton(text = "去精读", onClick = onGoRead, modifier = Modifier.padding(top = 16.dp))
             }
         } else {
-            vocab.forEach { entry ->
+            items(vocab, key = { it.lemma }) { entry ->
                 VocabCard(entry = entry, onRemove = { onRemove(entry.lemma) })
                 Spacer(Modifier.height(12.dp))
             }
         }
-        Spacer(Modifier.height(ListBottomSpacer))
+        item { Spacer(Modifier.height(ListBottomSpacer)) }
+    }
+}
+
+@Composable
+private fun VocabImportSheet(
+    text: String,
+    busy: Boolean,
+    onText: (String) -> Unit,
+    onPickFile: () -> Unit,
+    onImport: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Column(
+        Modifier
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .navigationBarsPadding()
+            .imePadding(),
+    ) {
+        Text("导入生词", style = TitleMediumStyle, color = OnSurface)
+        Text(
+            "可选文本文件，或直接粘贴。一行一个单词；也可以用逗号、分号或 Tab 分隔。单词后面可以写中文意思。本地词库里有的词会补上音标、词性和例句。",
+            style = BodyMediumStyle,
+            color = OnSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        OutlinedActionButton(
+            text = "选择文本文件",
+            onClick = onPickFile,
+            enabled = !busy,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        OutlinedTextField(
+            value = text,
+            onValueChange = onText,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+                .padding(top = 12.dp),
+            placeholder = { Text("把词表贴在这里。", color = InkFaint) },
+            textStyle = InputEnglishStyle,
+            colors = fieldColors(),
+            enabled = !busy,
+        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp, bottom = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedActionButton(
+                text = "取消",
+                onClick = onCancel,
+                enabled = !busy,
+                modifier = Modifier.weight(1f),
+            )
+            PrimaryActionButton(
+                text = if (busy) "正在导入…" else "导入",
+                onClick = onImport,
+                enabled = !busy,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

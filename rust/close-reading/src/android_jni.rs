@@ -107,6 +107,16 @@ pub extern "system" fn Java_com_zhenghaotian_closereading_NativeBridge_clearVoca
 }
 
 #[no_mangle]
+pub extern "system" fn Java_com_zhenghaotian_closereading_NativeBridge_importVocab(
+    mut env: JNIEnv,
+    _class: JClass,
+    text: JString,
+) -> jstring {
+    let text = jstring_to_string(&mut env, text);
+    to_jstring(&mut env, bridge::import_vocab_json(&text))
+}
+
+#[no_mangle]
 pub extern "system" fn Java_com_zhenghaotian_closereading_NativeBridge_relayBalance(
     mut env: JNIEnv,
     _class: JClass,
