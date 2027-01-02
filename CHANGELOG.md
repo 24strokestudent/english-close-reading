@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.3] - 2027-01-02
+
+### Added
+
+- 新增应用内「账户与充值」：可用 5 元 / 300 次兑换码开户或续费，查看剩余次数，并用 `rd_` 密钥登录。开户成功后会自动写入内置接口和模型，不必再手动填写地址和模型名。设置页保留「高级：自定义 API」。
+- Android 生词本增加「抽背」。已收的词会打乱后一张一张出现，翻开后可选「记住了」或「还没记住」。
+- Android 生词本增加「导入」。可以选设备上的文本文件，或直接粘贴词表。
+
+### Changed
+
+- 内置精读接口默认地址改为 `https://reading.24strokestudent.tech/reading/v1`。如果本机仍保存旧地址 `https://47-111-75-60.sslip.io/reading/v1`（末尾可带 `/`），会自动改成新地址。
+- 生词本上限从 300 个提高到 8000 个，方便一次收进整份考试词表。
+
 ## [v1.0.3-beta.7] - 2027-01-02
 
 ### Added

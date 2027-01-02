@@ -81,11 +81,19 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p dist
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF_NAME" == *beta* ]]; then
+            SIGNED_APK="english-close-reading-release.apk"
+            UNSIGNED_APK="english-close-reading-release-unsigned.apk"
+          else
+            SIGNED_APK="english-close-reading-${VERSION}.apk"
+            UNSIGNED_APK="english-close-reading-${VERSION}-unsigned.apk"
+          fi
           if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
-            cp android/app/build/outputs/apk/release/app-release.apk dist/english-close-reading-release.apk
+            cp android/app/build/outputs/apk/release/app-release.apk "dist/${SIGNED_APK}"
             echo "signed=true" >> "$GITHUB_ENV"
           else
-            cp android/app/build/outputs/apk/release/app-release-unsigned.apk dist/english-close-reading-release-unsigned.apk
+            cp android/app/build/outputs/apk/release/app-release-unsigned.apk "dist/${UNSIGNED_APK}"
             echo "signed=false" >> "$GITHUB_ENV"
           fi
           cp android/app/src/main/jniLibs/arm64-v8a/libclose_reading.so dist/libclose_reading-arm64-v8a.so

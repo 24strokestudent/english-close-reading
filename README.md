@@ -2,7 +2,7 @@
 
 作者：郑皓天（Zheng Haotian）
 
-当前正式版：`v1.0.2`。项目已支持多个平台。
+当前正式版：`v1.0.3`。项目已支持多个平台。
 
 这是本地英文精读工具。把英语文章贴进去，按句看到中文译文和一句结构说明。点句子里的单词，可以查看音标、词性和中文义项，并收进生词本。
 
@@ -14,7 +14,7 @@
 
 | 平台 | 当前版本 | 签名与状态 | 直接下载 | 发布页 |
 | --- | --- | --- | --- | --- |
-| **APK（Compose 客户端）** | `v1.0.2` | 正式版，已签名，可直接安装 | [`english-close-reading-1.0.2.apk`](https://github.com/24strokestudent/english-close-reading/releases/download/v1.0.2/english-close-reading-1.0.2.apk) | [v1.0.2](https://github.com/24strokestudent/english-close-reading/releases/tag/v1.0.2) |
+| **APK（Compose 客户端）** | `v1.0.3` | 正式版，已签名，可直接安装 | [`english-close-reading-1.0.3.apk`](https://github.com/24strokestudent/english-close-reading/releases/download/v1.0.3/english-close-reading-1.0.3.apk) | [v1.0.3](https://github.com/24strokestudent/english-close-reading/releases/tag/v1.0.3) |
 | **APK（Compose 客户端，Beta）** | `v1.0.3-beta.5` | 预发布，已签名，含应用内「账户」与兑换码充值 | [`english-close-reading-release.apk`](https://github.com/24strokestudent/english-close-reading/releases/download/v1.0.3-beta.5/english-close-reading-release.apk) | [v1.0.3-beta.5](https://github.com/24strokestudent/english-close-reading/releases/tag/v1.0.3-beta.5) |
 | **HarmonyOS NEXT（HAP）** | `harmony-v1.0.2-beta.1` | 预发布，未签名 Release 包，需在 DevEco Studio 重签 | [`english-close-reading-harmony-1.0.2-unsigned.hap`](https://github.com/24strokestudent/english-close-reading/releases/download/harmony-v1.0.2-beta.1/english-close-reading-harmony-1.0.2-unsigned.hap) | [harmony-v1.0.2-beta.1](https://github.com/24strokestudent/english-close-reading/releases/tag/harmony-v1.0.2-beta.1) |
 | **iOS（IPA）** | `ios-v1.0.2-beta.1` | 预发布，未签名 Release 包，需 AltStore / SideStore / Sideloadly 自签 | [`english-close-reading-ios-1.0.2-unsigned.ipa`](https://github.com/24strokestudent/english-close-reading/releases/download/ios-v1.0.2-beta.1/english-close-reading-ios-1.0.2-unsigned.ipa) | [ios-v1.0.2-beta.1](https://github.com/24strokestudent/english-close-reading/releases/tag/ios-v1.0.2-beta.1) |
@@ -122,7 +122,7 @@ export KEY_PASSWORD=...
 ./scripts/build-apk.sh release
 ```
 
-签名成功后路径是 `android/app/build/outputs/apk/release/app-release.apk`。正式包 `debuggable` 为 false，版本为 `1.0.3-beta.7`（`versionCode` 9）。
+签名成功后路径是 `android/app/build/outputs/apk/release/app-release.apk`。正式包 `debuggable` 为 false，版本为 `1.0.3`（`versionCode` 10）。
 
 GitHub Actions 发布时读取这些 Secrets：`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。工作流会把 `KEYSTORE_BASE64` 解码成临时 keystore 再签名。标签名含 `beta` 时，Release 会标成预发布。
 
