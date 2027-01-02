@@ -96,7 +96,7 @@ fn notebook_keeps_more_than_the_old_three_hundred_limit() {
 
 #[test]
 fn notebook_limit_is_raised_for_a_full_exam_list() {
-    assert!(MAX_ENTRIES >= 4000);
+    assert_eq!(MAX_ENTRIES, 8000);
     let dir = tempfile::tempdir().unwrap();
     let entries: Vec<VocabEntry> = (0..MAX_ENTRIES)
         .map(|index| sample(&format!("limit{index}")))
@@ -110,4 +110,33 @@ fn notebook_limit_is_raised_for_a_full_exam_list() {
     let loaded = load_vocab(dir.path());
     assert_eq!(loaded.len(), MAX_ENTRIES);
     assert!(!loaded.iter().any(|item| item.lemma == "extra"));
+}
+
+#[test]
+fn load_truncates_a_notebook_saved_above_the_raised_limit() {
+    let dir = tempfile::tempdir().unwrap();
+    let entries: Vec<VocabEntry> = (0..MAX_ENTRIES + 3)
+        .map(|index| sample(&format!("over{index}")))
+        .collect();
+    let json = serde_json::to_string(&entries).unwrap();
+    fs::write(vocab_path(dir.path()), json).unwrap();
+    let loaded = load_vocab(dir.path());
+    assert_eq!(loaded.len(), MAX_ENTRIES);
+    assert_eq!(loaded[0].lemma, "over0");
+    assert_eq!(loaded[MAX_ENTRIES - 1].lemma, format!("over{}", MAX_ENTRIES - 1));
+    assert!(!loaded.iter().any(|item| item.lemma == format!("over{MAX_ENTRIES}")));
+}
+
+#[test]
+fn adding_a_word_when_the_notebook_is_full_keeps_the_new_word() {
+    let dir = tempfile::tempdir().unwrap();
+    let entries: Vec<VocabEntry> = (0..MAX_ENTRIES)
+        .map(|index| sample(&format!("full{index}")))
+        .collect();
+    save_vocab(dir.path(), &entries).unwrap();
+    let updated = add_word(dir.path(), sample("newest")).unwrap();
+    assert_eq!(updated.len(), MAX_ENTRIES);
+    assert_eq!(updated[0].lemma, "newest");
+    assert!(updated.iter().any(|item| item.lemma == "full0"));
+    assert!(!updated.iter().any(|item| item.lemma == format!("full{}", MAX_ENTRIES - 1)));
 }

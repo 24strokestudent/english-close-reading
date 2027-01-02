@@ -79,9 +79,12 @@ class RelayParsingTest {
 
     @Test
     fun migratesLegacyRelayBaseUrlWithOptionalTrailingSlash() {
+        assertEquals("https://reading.24strokestudent.tech/reading/v1", RELAY_BASE_URL)
+        assertEquals("https://47-111-75-60.sslip.io/reading/v1", LEGACY_RELAY_BASE_URL)
         assertEquals(RELAY_BASE_URL, migrateLegacyRelayBaseUrl(LEGACY_RELAY_BASE_URL))
         assertEquals(RELAY_BASE_URL, migrateLegacyRelayBaseUrl("$LEGACY_RELAY_BASE_URL/"))
         assertEquals(RELAY_BASE_URL, migrateLegacyRelayBaseUrl("  $LEGACY_RELAY_BASE_URL/  "))
+        assertEquals(RELAY_BASE_URL, migrateLegacyRelayBaseUrl(RELAY_BASE_URL))
         assertEquals("https://api.openai.com/v1", migrateLegacyRelayBaseUrl("https://api.openai.com/v1"))
 
         val custom = AppSettings(
@@ -93,5 +96,43 @@ class RelayParsingTest {
         assertEquals(RELAY_BASE_URL, custom.effectiveBaseUrl())
         assertTrue(custom.toJson().contains(RELAY_BASE_URL))
         assertFalse(custom.toJson().contains("sslip.io"))
+    }
+
+    @Test
+    fun parsesMalformedAndFailedRedeemPayloads() {
+        val malformedBalance = parseRelayBalance("{")
+        assertFalse(malformedBalance.ok)
+        assertEquals("relay_bad_response", malformedBalance.errorCode)
+        assertTrue(malformedBalance.message.contains("读不出来"))
+
+        val missingEnabled = parseRelayBalance(
+            """{"ok":true,"username":"reader","remaining_credits":12,"used_credits":3,"total_credits":15}""",
+        )
+        assertTrue(missingEnabled.ok)
+        assertTrue(missingEnabled.enabled)
+        assertEquals(12, missingEnabled.remainingCredits)
+
+        val failedRedeem = parseRelayRedeem(
+            """{"ok":false,"error_code":"relay_conflict","message":"这个用户名已被使用。请换一个用户名，或改用续费充值。"}""",
+        )
+        assertFalse(failedRedeem.ok)
+        assertEquals("relay_conflict", failedRedeem.errorCode)
+        assertTrue(failedRedeem.message.contains("用户名已被使用"))
+        assertEquals("", failedRedeem.token)
+
+        val malformedRedeem = parseRelayRedeem("not-json")
+        assertFalse(malformedRedeem.ok)
+        assertEquals("relay_bad_response", malformedRedeem.errorCode)
+        assertTrue(malformedRedeem.message.contains("读不出来"))
+    }
+
+    @Test
+    fun quotaExhaustedMatchesTheServerMessageWithoutAnErrorCode() {
+        val parsed = parseCloseRead(
+            """{"ok":false,"message":"剩余次数不足，请充值或更换兑换码。","mock":false,"sentence_count":0,"paragraphs":[]}""",
+        )
+        assertFalse(parsed.ok)
+        assertEquals("", parsed.errorCode)
+        assertTrue(quotaExhausted(parsed))
     }
 }

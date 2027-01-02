@@ -139,6 +139,14 @@ export default function localUnitTest() {
 
       const failed = parseCloseRead('{"ok":false,"error_code":"quota_exhausted","message":"剩余次数不足，请充值或更换兑换码。","mock":false,"sentence_count":0,"paragraphs":[]}');
       expect(quotaExhausted(failed)).assertTrue();
+
+      const badBalance = parseRelayBalance('{');
+      expect(badBalance.ok).assertFalse();
+      expect(badBalance.message).assertContain('读不出来');
+
+      const failedRedeem = parseRelayRedeem('{"ok":false,"message":"这个用户名已被使用。请换一个用户名，或改用续费充值。"}');
+      expect(failedRedeem.ok).assertFalse();
+      expect(failedRedeem.message).assertContain('用户名已被使用');
     });
 
     it('relay_mode_keeps_custom_fields_but_uses_builtin_endpoint', 0, () => {
