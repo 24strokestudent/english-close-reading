@@ -103,6 +103,7 @@ struct BannerView: View {
     var info: Bool
     var mock: Bool
     var showSettings: Bool
+    var settingsLabel: String = "去设置"
     var onSettings: () -> Void
 
     var body: some View {
@@ -112,7 +113,7 @@ struct BannerView: View {
                 .foregroundStyle(foreground)
             Spacer()
             if showSettings {
-                Button("去设置", action: onSettings)
+                Button(settingsLabel, action: onSettings)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(foreground)
             }

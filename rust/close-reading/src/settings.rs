@@ -94,7 +94,7 @@ impl Settings {
         }
         if self.ai_base_url.is_empty() || self.ai_model.is_empty() {
             return Some(
-                "还没有配置模型。请打开「设置」，填写接口地址和模型名。使用本机或局域网里的 Ollama 时，地址填 http://主机:11434/v1 ，模型名填本地模型名，密钥可以填 ollama。"
+                "还没有配置模型。请打开「账户」兑换充值卡，或在「设置」里填写接口地址和模型名。使用本机或局域网里的 Ollama 时，地址填 http://主机:11434/v1 ，模型名填本地模型名，密钥可以填 ollama。"
                     .to_string(),
             );
         }
@@ -114,7 +114,7 @@ impl Settings {
                 .unwrap_or_default();
             if host != "127.0.0.1" && host != "localhost" {
                 return Some(
-                    "还没有填写 API 密钥。请在设置里写上密钥。如果用的是本机 Ollama，地址用 http://127.0.0.1:11434/v1 ，密钥可以填 ollama。"
+                    "还没有填写密钥。请打开「账户」登录或兑换，或在设置里写上 API 密钥。如果用的是本机 Ollama，地址用 http://127.0.0.1:11434/v1 ，密钥可以填 ollama。"
                         .to_string(),
                 );
             }

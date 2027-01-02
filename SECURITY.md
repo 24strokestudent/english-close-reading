@@ -9,11 +9,11 @@
 
 ## 安全设计
 
-- **API 密钥**：只由用户在设置里填写。Compose 客户端用系统 Keystore 中的 AES-GCM 密钥加密后保存，不再把 `ai_api_key` 明文写入 SharedPreferences。从旧版本升级时，会读取一次明文并改写成密文。HarmonyOS NEXT 把密钥写入 Asset Store，不写入 preferences；如果发现旧的明文项，会删掉。
+- **API 密钥**：只由用户在设置里填写，或由账户兑换接口返回。Compose 客户端用系统 Keystore 中的 AES-GCM 密钥加密后保存自定义 API 密钥和内置账户的 `rd_` 密钥，不再把密钥明文写入 SharedPreferences。从旧版本升级时，会读取一次明文并改写成密文。HarmonyOS NEXT 把两类密钥写入 Asset Store，不写入 preferences；如果发现旧的明文项，会删掉。iOS 把两类密钥写入钥匙串。
 - **安装包**：源码和 APK 都不包含真实密钥。正式签名材料只通过 `KEYSTORE_PATH`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD` 提供，不要把 keystore 提交进仓库。
 - **明文 HTTP**：公网接口必须使用 `https://`。`http://` 只允许本机或局域网地址，例如 `localhost`、`127.0.0.1`、`10.0.2.2`、`192.168.0.0/16`、`10.0.0.0/8`、`172.16.0.0/12`。Rust 校验和设置页都会拒绝把 Bearer 密钥发到公网明文连接。
 - **Compose 客户端网络配置**：系统的 network security config 无法按私有网段放行明文，因此应用层负责拦截公网 HTTP。局域网 HTTP 仍然是明文，只适合你信任的本地网络。
-- **本地隐私**：文章只发给你配置的模型。词库、生词本和设置留在这台设备上。Compose 客户端使用 `android:allowBackup="false"`，并且 `dataExtractionRules` 排除云备份和设备间迁移。HarmonyOS NEXT 把生词本写在应用自己的 `filesDir`。
+- **本地隐私**：文章只发给你当前选用的模型接口，内置账户走应用内置的精读转发服务，自定义 API 走你填写的地址。词库、生词本和设置留在这台设备上。Compose 客户端使用 `android:allowBackup="false"`，并且 `dataExtractionRules` 排除云备份和设备间迁移。HarmonyOS NEXT 把生词本写在应用自己的 `filesDir`。
 - **不可信文本**：文章、模型输出和词典文字都按普通文本显示，不当成 HTML 或代码执行。
 - **生词本**：`vocab.json` 损坏时会备份为 `vocab.json.corrupt`，不会在下一次写入时悄悄覆盖坏文件。保存时先写临时文件并刷盘，再替换正式文件。
 

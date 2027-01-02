@@ -231,25 +231,39 @@ fn post(
             )
         }
     })?;
-    if response.status().as_u16() == 400 && json_mode {
+    let status = response.status().as_u16();
+    if status == 400 && json_mode {
         return post(client, url, payload, settings, false);
     }
-    if matches!(response.status().as_u16(), 401 | 403) {
-        return Err(AiError::new(
-            "ai_unauthorized",
-            format!(
-                "模型服务拒绝了密钥（HTTP {}）。请检查设置里的 API 密钥。",
-                response.status().as_u16()
-            ),
-        ));
-    }
-    if response.status().as_u16() >= 400 {
+    if status >= 400 {
+        let body = response.bytes().unwrap_or_default();
+        let text = String::from_utf8_lossy(&body);
+        let server_message = crate::relay::parse_error_message(&text);
+        if status == 402 {
+            return Err(AiError::new(
+                "quota_exhausted",
+                server_message.unwrap_or_else(|| "剩余次数不足，请充值或更换兑换码。".to_string()),
+            ));
+        }
+        if matches!(status, 401 | 403) {
+            return Err(AiError::new(
+                "ai_unauthorized",
+                server_message.unwrap_or_else(|| {
+                    format!("模型服务拒绝了密钥（HTTP {status}）。请检查设置里的 API 密钥。")
+                }),
+            ));
+        }
+        if status == 429 {
+            return Err(AiError::new(
+                "ai_rate_limited",
+                server_message.unwrap_or_else(|| "模型服务请求太频繁。请稍后再试。".to_string()),
+            ));
+        }
         return Err(AiError::new(
             "ai_http_error",
-            format!(
-                "模型服务返回了错误（HTTP {}）。请检查地址、模型名和密钥是否匹配。",
-                response.status().as_u16()
-            ),
+            server_message.unwrap_or_else(|| {
+                format!("模型服务返回了错误（HTTP {status}）。请检查地址、模型名和密钥是否匹配。")
+            }),
         ));
     }
     Ok(response)

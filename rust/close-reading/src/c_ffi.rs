@@ -74,6 +74,19 @@ pub extern "C" fn cr_clear_vocab() -> *mut c_char {
 }
 
 #[no_mangle]
+pub extern "C" fn cr_relay_balance(token: *const c_char, base_url: *const c_char) -> *mut c_char {
+    write_cstr(bridge::relay_balance_json(
+        &read_cstr(token),
+        &read_cstr(base_url),
+    ))
+}
+
+#[no_mangle]
+pub extern "C" fn cr_relay_redeem(payload: *const c_char) -> *mut c_char {
+    write_cstr(bridge::relay_redeem_json(&read_cstr(payload)))
+}
+
+#[no_mangle]
 pub extern "C" fn cr_free_string(ptr: *mut c_char) {
     if ptr.is_null() {
         return;

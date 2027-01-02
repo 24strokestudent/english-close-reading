@@ -87,3 +87,11 @@ pub fn clear_vocab_json() -> String {
         Err(message) => json_error(&message),
     }
 }
+
+pub fn relay_balance_json(token: &str, base_url: &str) -> String {
+    crate::relay::fetch_balance_json(token, base_url)
+}
+
+pub fn relay_redeem_json(payload: &str) -> String {
+    crate::relay::redeem_json(payload)
+}

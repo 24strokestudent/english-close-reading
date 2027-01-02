@@ -105,3 +105,25 @@ pub extern "system" fn Java_com_zhenghaotian_closereading_NativeBridge_clearVoca
 ) -> jstring {
     to_jstring(&mut env, bridge::clear_vocab_json())
 }
+
+#[no_mangle]
+pub extern "system" fn Java_com_zhenghaotian_closereading_NativeBridge_relayBalance(
+    mut env: JNIEnv,
+    _class: JClass,
+    token: JString,
+    base_url: JString,
+) -> jstring {
+    let token = jstring_to_string(&mut env, token);
+    let base_url = jstring_to_string(&mut env, base_url);
+    to_jstring(&mut env, bridge::relay_balance_json(&token, &base_url))
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_zhenghaotian_closereading_NativeBridge_relayRedeem(
+    mut env: JNIEnv,
+    _class: JClass,
+    payload: JString,
+) -> jstring {
+    let payload = jstring_to_string(&mut env, payload);
+    to_jstring(&mut env, bridge::relay_redeem_json(&payload))
+}

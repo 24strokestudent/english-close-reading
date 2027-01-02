@@ -35,6 +35,11 @@ internal fun statusPillStyle(status: String): Triple<Color, Color, String> {
             OnPrimaryContainer,
             "已配置 · ${status.removePrefix("模型已配置：")}",
         )
+        status.startsWith("剩余 ") || status == "内置账户已登录" -> Triple(
+            PrimaryContainer,
+            OnPrimaryContainer,
+            status,
+        )
         status == "本地演练模式" -> Triple(TertiaryContainer, OnTertiaryContainer, "本地演练模式")
         status == "模型未配置" -> Triple(ErrorContainer, OnErrorContainer, "模型未配置")
         else -> Triple(SurfaceContainer, OnSurfaceVariant, status)
