@@ -3,7 +3,7 @@ import { preferences } from '@kit.ArkData';
 import { asset } from '@kit.AssetStoreKit';
 import { util } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { API_MODE_CUSTOM, API_MODE_RELAY, AppSettings } from './Types';
+import { API_MODE_CUSTOM, API_MODE_RELAY, AppSettings, migrateLegacyRelayBaseUrl } from './Types';
 import {
   ASSET_NOT_FOUND,
   ApiKeyStore,
@@ -110,7 +110,12 @@ async function writeApiKey(value: string): Promise<void> {
 export async function loadSettings(context: common.UIAbilityContext): Promise<AppSettings> {
   const store = await preferences.getPreferences(context, STORE_NAME);
   const settings = new AppSettings();
-  settings.aiBaseUrl = `${await store.get('ai_base_url', '')}`;
+  const storedBaseUrl = `${await store.get('ai_base_url', '')}`;
+  settings.aiBaseUrl = migrateLegacyRelayBaseUrl(storedBaseUrl);
+  if (settings.aiBaseUrl !== storedBaseUrl) {
+    await store.put('ai_base_url', settings.aiBaseUrl);
+    await store.flush();
+  }
   settings.aiModel = `${await store.get('ai_model', '')}`;
   const timeout = await store.get('ai_timeout', 90);
   settings.aiTimeout = typeof timeout === 'number' ? timeout : 90;

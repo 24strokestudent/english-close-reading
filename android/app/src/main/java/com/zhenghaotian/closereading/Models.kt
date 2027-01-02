@@ -48,9 +48,15 @@ data class VocabEntry(
     val exampleZh: String,
 )
 
-const val RELAY_BASE_URL = "https://47-111-75-60.sslip.io/reading/v1"
+const val RELAY_BASE_URL = "https://reading.24strokestudent.tech/reading/v1"
+const val LEGACY_RELAY_BASE_URL = "https://47-111-75-60.sslip.io/reading/v1"
 const val RELAY_MODEL = "qwen3.7-flash"
-const val RELAY_REDEEM_PAGE = "https://47-111-75-60.sslip.io/reading/redeem"
+const val RELAY_REDEEM_PAGE = "https://reading.24strokestudent.tech/reading/redeem"
+
+fun migrateLegacyRelayBaseUrl(raw: String): String {
+    val trimmed = raw.trim()
+    return if (trimmed.trimEnd('/') == LEGACY_RELAY_BASE_URL) RELAY_BASE_URL else trimmed
+}
 const val API_MODE_RELAY = "relay"
 const val API_MODE_CUSTOM = "custom"
 
@@ -67,7 +73,7 @@ data class AppSettings(
 ) {
     fun usingRelay(): Boolean = apiMode != API_MODE_CUSTOM
 
-    fun effectiveBaseUrl(): String = if (usingRelay()) RELAY_BASE_URL else aiBaseUrl
+    fun effectiveBaseUrl(): String = if (usingRelay()) RELAY_BASE_URL else migrateLegacyRelayBaseUrl(aiBaseUrl)
 
     fun effectiveApiKey(): String = if (usingRelay()) relayToken else aiApiKey
 

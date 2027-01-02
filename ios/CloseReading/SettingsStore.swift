@@ -11,7 +11,11 @@ enum SettingsStore {
     static func load() -> AppSettings {
         migratePlaintextKeyIfNeeded()
         var settings = AppSettings()
-        settings.aiBaseUrl = defaults.string(forKey: "ai_base_url") ?? ""
+        let storedBaseUrl = defaults.string(forKey: "ai_base_url") ?? ""
+        settings.aiBaseUrl = RelayDefaults.migrateLegacyBaseUrl(storedBaseUrl)
+        if settings.aiBaseUrl != storedBaseUrl {
+            defaults.set(settings.aiBaseUrl, forKey: "ai_base_url")
+        }
         settings.aiModel = defaults.string(forKey: "ai_model") ?? ""
         if let timeout = defaults.object(forKey: "ai_timeout") as? Double {
             settings.aiTimeout = timeout

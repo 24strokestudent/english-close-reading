@@ -1,3 +1,4 @@
+use close_reading::relay::{DEFAULT_RELAY_BASE_URL, LEGACY_RELAY_BASE_URL};
 use close_reading::settings::{cleartext_allowed, Settings};
 
 #[test]
@@ -27,4 +28,16 @@ fn public_http_blocks_model_readiness() {
     .sanitized();
     let message = settings.readiness_message().expect("public http should be rejected");
     assert!(message.contains("明文") || message.contains("https"));
+}
+
+#[test]
+fn sanitized_settings_migrate_legacy_relay_base_url() {
+    let settings = Settings {
+        ai_base_url: format!("{LEGACY_RELAY_BASE_URL}/"),
+        ai_api_key: "rd_test".into(),
+        ai_model: "qwen3.7-flash".into(),
+        ..Settings::default()
+    }
+    .sanitized();
+    assert_eq!(settings.ai_base_url, DEFAULT_RELAY_BASE_URL);
 }

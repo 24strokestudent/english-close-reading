@@ -5,11 +5,17 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [v1.0.3-beta.5] - 2027-01-02
+
+### Changed
+
+- 内置精读接口默认地址改为 `https://reading.24strokestudent.tech/reading/v1`。从 `v1.0.3-beta.4` 升级时，如果本机仍保存旧地址 `https://47-111-75-60.sslip.io/reading/v1`（末尾可带 `/`），会自动改成新地址。
+
 ## [v1.0.3-beta.4] - 2027-01-02
 
 ### Added
 
-- 新增应用内「账户与充值」：可用 5 元 / 300 次兑换码开户或续费，查看剩余次数，并用 `rd_` 密钥登录。开户成功后会自动写入内置接口 `https://47-111-75-60.sslip.io/reading/v1` 和模型 `qwen3.7-flash`，不必再手动填写地址和模型名。
+- 新增应用内「账户与充值」：可用 5 元 / 300 次兑换码开户或续费，查看剩余次数，并用 `rd_` 密钥登录。开户成功后会自动写入内置接口 `https://reading.24strokestudent.tech/reading/v1` 和模型 `qwen3.7-flash`，不必再手动填写地址和模型名。
 - 设置页保留「高级：自定义 API」，原有 OpenAI 兼容接口、本机或局域网 Ollama 配置不受影响。
 - 精读遇到次数用完时，会提示并给出「去充值」入口。
 

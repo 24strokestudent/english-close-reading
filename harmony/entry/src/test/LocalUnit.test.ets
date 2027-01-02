@@ -12,7 +12,9 @@ import {
   parseVocabState,
   quotaExhausted,
   RELAY_BASE_URL,
+  LEGACY_RELAY_BASE_URL,
   RELAY_MODEL,
+  migrateLegacyRelayBaseUrl,
   API_MODE_CUSTOM,
   API_MODE_RELAY,
   payloadFailed,
@@ -151,6 +153,22 @@ export default function localUnitTest() {
       expect(json).assertContain(RELAY_MODEL);
       expect(json).assertContain('rd_live');
       expect(json).assertContain('sk-custom').assertFalse();
+    });
+
+    it('migrates_legacy_relay_base_url_with_optional_trailing_slash', 0, () => {
+      expect(migrateLegacyRelayBaseUrl(LEGACY_RELAY_BASE_URL)).assertEqual(RELAY_BASE_URL);
+      expect(migrateLegacyRelayBaseUrl(`${LEGACY_RELAY_BASE_URL}/`)).assertEqual(RELAY_BASE_URL);
+      expect(migrateLegacyRelayBaseUrl(`  ${LEGACY_RELAY_BASE_URL}/  `)).assertEqual(RELAY_BASE_URL);
+      expect(migrateLegacyRelayBaseUrl('https://api.openai.com/v1')).assertEqual('https://api.openai.com/v1');
+
+      const settings = new AppSettings();
+      settings.apiMode = API_MODE_CUSTOM;
+      settings.aiBaseUrl = `${LEGACY_RELAY_BASE_URL}/`;
+      settings.aiApiKey = 'rd_saved';
+      settings.aiModel = RELAY_MODEL;
+      const json = settings.toJson();
+      expect(json).assertContain(RELAY_BASE_URL);
+      expect(json).assertContain('sslip.io').assertFalse();
     });
   });
 

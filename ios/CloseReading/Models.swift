@@ -180,11 +180,21 @@ struct VocabLoad: Codable {
 }
 
 enum RelayDefaults {
-    static let baseUrl = "https://47-111-75-60.sslip.io/reading/v1"
+    static let baseUrl = "https://reading.24strokestudent.tech/reading/v1"
+    static let legacyBaseUrl = "https://47-111-75-60.sslip.io/reading/v1"
     static let model = "qwen3.7-flash"
-    static let redeemPage = "https://47-111-75-60.sslip.io/reading/redeem"
+    static let redeemPage = "https://reading.24strokestudent.tech/reading/redeem"
     static let modeRelay = "relay"
     static let modeCustom = "custom"
+
+    static func migrateLegacyBaseUrl(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        var withoutSlash = trimmed
+        while withoutSlash.hasSuffix("/") {
+            withoutSlash.removeLast()
+        }
+        return withoutSlash == legacyBaseUrl ? baseUrl : trimmed
+    }
 }
 
 struct RelayBalance {
@@ -219,7 +229,7 @@ struct AppSettings: Equatable {
 
     func jsonString() -> String {
         let payload: [String: Any] = [
-            "ai_base_url": usingRelay ? RelayDefaults.baseUrl : aiBaseUrl,
+            "ai_base_url": usingRelay ? RelayDefaults.baseUrl : RelayDefaults.migrateLegacyBaseUrl(aiBaseUrl),
             "ai_api_key": usingRelay ? relayToken : aiApiKey,
             "ai_model": usingRelay ? RelayDefaults.model : aiModel,
             "ai_timeout": aiTimeout,
