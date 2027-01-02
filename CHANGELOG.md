@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [v1.0.3-beta.6] - 2027-01-02
+
+### Added
+
+- Android 生词本增加「抽背」。已收的词会打乱后一张一张出现：正面是单词和音标，点卡片后背面显示词性、义项和例句。翻开后可选「记住了」或「还没记住」；没记住的词会在本轮结束前再出现。一轮结束后显示记住了多少个词。生词本为空时不会开始抽背，并说明还没有生词。原来的列表、移出和清空保持不变。
+
 ## [v1.0.3-beta.5] - 2027-01-02
 
 ### Changed

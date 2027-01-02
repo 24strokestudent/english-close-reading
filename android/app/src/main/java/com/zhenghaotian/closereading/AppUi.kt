@@ -70,6 +70,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -136,6 +137,8 @@ fun CloseReadingApp(store: SettingsStore) {
     var status by remember { mutableStateOf("正在读取本机词库…") }
     var editing by remember { mutableStateOf(true) }
     var confirmClearVocab by remember { mutableStateOf(false) }
+    var reviewSession by remember { mutableStateOf<VocabReviewSession?>(null) }
+    var reviewTick by remember { mutableIntStateOf(0) }
     var activeWord by remember { mutableStateOf<ActiveWord?>(null) }
     var tapHintVisible by remember { mutableStateOf(true) }
     var showTranslation by rememberSaveable { mutableStateOf(true) }
@@ -219,10 +222,32 @@ fun CloseReadingApp(store: SettingsStore) {
             applyVocabPayload(NativeBridge.removeVocab(lemma))
         }
         reloadVocab()
+        reviewSession = null
+    }
+
+    fun startVocabReview() {
+        val started = VocabReviewSession.start(vocab)
+        if (started == null) {
+            banner = false to "还没有生词，先去精读收几个词再抽背。"
+            reviewSession = null
+            return
+        }
+        banner = null
+        reviewSession = started
+        reviewTick += 1
+    }
+
+    fun bumpReview() {
+        reviewTick += 1
     }
 
     LaunchedEffect(settings) { refreshStatus() }
     LaunchedEffect(settings.relayToken, settings.apiMode) { refreshRelayBalance() }
+
+    val reviewing = tab == Tab.Vocab && reviewSession != null
+    BackHandler(enabled = reviewing) {
+        reviewSession = null
+    }
 
     val readingMode = result?.ok == true && !editing
     val density = LocalDensity.current
@@ -238,7 +263,7 @@ fun CloseReadingApp(store: SettingsStore) {
                     Text(
                         text = when (tab) {
                             Tab.Read -> "精读"
-                            Tab.Vocab -> "生词本 · ${vocab.size} 个"
+                            Tab.Vocab -> if (reviewing) "抽背" else "生词本 · ${vocab.size} 个"
                             Tab.Account -> "账户与充值"
                             Tab.Settings -> "设置"
                         },
@@ -251,7 +276,12 @@ fun CloseReadingApp(store: SettingsStore) {
                             status = status,
                             modifier = Modifier.padding(end = 12.dp),
                         )
-                        Tab.Vocab -> if (vocab.isNotEmpty()) {
+                        Tab.Vocab -> if (reviewing) {
+                            TextButton(
+                                onClick = { reviewSession = null },
+                                modifier = Modifier.defaultMinSize(minHeight = TouchTarget),
+                            ) { Text("返回", style = LabelLargeStyle, color = Primary) }
+                        } else if (vocab.isNotEmpty()) {
                             IconButton(
                                 onClick = { confirmClearVocab = true },
                                 modifier = Modifier.size(TouchTarget),
@@ -468,12 +498,37 @@ fun CloseReadingApp(store: SettingsStore) {
                             }
                         },
                     )
-                    Tab.Vocab -> VocabPane(
-                        vocab = vocab,
-                        warning = vocabState.warning,
-                        onRemove = { lemma -> applyVocabPayload(NativeBridge.removeVocab(lemma)) },
-                        onGoRead = { tab = Tab.Read },
-                    )
+                    Tab.Vocab -> {
+                        val session = reviewSession
+                        if (session != null) {
+                            VocabReviewPane(
+                                session = session,
+                                tick = reviewTick,
+                                onFlip = {
+                                    session.flip()
+                                    bumpReview()
+                                },
+                                onRemembered = {
+                                    session.markRemembered()
+                                    bumpReview()
+                                },
+                                onForgot = {
+                                    session.markNotRemembered()
+                                    bumpReview()
+                                },
+                                onAgain = { startVocabReview() },
+                                onExit = { reviewSession = null },
+                            )
+                        } else {
+                            VocabPane(
+                                vocab = vocab,
+                                warning = vocabState.warning,
+                                onRemove = { lemma -> applyVocabPayload(NativeBridge.removeVocab(lemma)) },
+                                onGoRead = { tab = Tab.Read },
+                                onReview = { startVocabReview() },
+                            )
+                        }
+                    }
                     Tab.Account -> AccountPane(
                         settings = settings,
                         balance = relayBalance,
@@ -1032,6 +1087,7 @@ private fun VocabPane(
     warning: String,
     onRemove: (String) -> Unit,
     onGoRead: () -> Unit,
+    onReview: () -> Unit,
 ) {
     Column(
         Modifier
@@ -1045,6 +1101,8 @@ private fun VocabPane(
             Spacer(Modifier.height(12.dp))
             MessageBanner(text = warning, kind = BannerKind.Warning)
         }
+        Spacer(Modifier.height(12.dp))
+        PrimaryActionButton(text = "抽背", onClick = onReview)
         Spacer(Modifier.height(12.dp))
         if (vocab.isEmpty()) {
             Column(
